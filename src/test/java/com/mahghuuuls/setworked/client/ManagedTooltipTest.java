@@ -1,7 +1,8 @@
 package com.mahghuuuls.setworked.client;
 
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
-import com.mahghuuuls.setworked.network.ModeMessage;
+import com.mahghuuuls.setworked.integration.IntegrationMode;
+import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworks.api.ThresholdMode;
 import com.mahghuuuls.setworks.client.TooltipRenderer;
 import com.mahghuuuls.setworks.network.DisplaySnapshot;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ManagedTooltipTest {
     private static final ScorpionSet EARTH = ScorpionSet.EARTH;
     private static final String WITNESS = "Unrelated tooltip line";
-    private static final ModeMessage INTEGRATED = new ModeMessage(true, true, false);
+    private static final IntegrationPolicy INTEGRATED = new IntegrationPolicy(IntegrationMode.INTEGRATED, true, true, false);
     private static final DisplaySnapshot.SetDisplay SET = new DisplaySnapshot.SetDisplay(EARTH.setId(), "Earth",
             ThresholdMode.CUMULATIVE, Collections.emptyList());
     private static final DisplayState UNEQUIPPED = new DisplayState(
@@ -72,7 +73,7 @@ class ManagedTooltipTest {
 
     @Test
     void waitsForBothTheModeAndParentEquipmentSnapshots() {
-        for (ModeMessage policy : Arrays.asList(null, new ModeMessage(false, false, false))) {
+        for (IntegrationPolicy policy : Arrays.asList(null, new IntegrationPolicy(IntegrationMode.INTEGRATED, false, false, false), new IntegrationPolicy(IntegrationMode.DISABLED, true, false, false))) {
             List<String> lines = nativeLines();
             ManagedTooltip tooltip = tooltip(UNEQUIPPED, bonus(EARTH.bonusId(), "Permanent Speed II"));
             assertEquals(ManagedTooltip.Outcome.UNCHANGED, tooltip.finish(lines, owned(), policy, true, EARTH));
@@ -83,6 +84,36 @@ class ManagedTooltipTest {
         assertEquals(ManagedTooltip.Outcome.UNCHANGED,
                 tooltip.finish(beforeEquipmentSync, owned(), INTEGRATED, true, EARTH));
         assertEquals(nativeLines(), beforeEquipmentSync);
+    }
+
+    @Test
+    void hideOnlyNeedsAuthoritativeModeAndSourceOwnershipButNoParentPresentation() {
+        IntegrationPolicy hide = new IntegrationPolicy(IntegrationMode.HIDE_ORIGINAL_ONLY, true, true, false);
+        List<String> lines = nativeLines();
+        assertEquals(ManagedTooltip.Outcome.REPLACED,
+                ManagedTooltip.NO_PARENT.finish(lines, owned(), hide, true, EARTH));
+        assertEquals(Collections.singletonList(WITNESS), lines);
+
+        List<String> unsafe = nativeLines();
+        assertEquals(ManagedTooltip.Outcome.SOURCE_UNPROVEN,
+                ManagedTooltip.NO_PARENT.finish(unsafe, null, hide, true, EARTH));
+        assertEquals(nativeLines(), unsafe);
+
+        List<String> sourceOff = nativeLines();
+        IntegrationPolicy off = new IntegrationPolicy(IntegrationMode.HIDE_ORIGINAL_ONLY, false, true, false);
+        assertEquals(ManagedTooltip.Outcome.UNCHANGED,
+                ManagedTooltip.NO_PARENT.finish(sourceOff, owned(), off, true, EARTH));
+        assertEquals(nativeLines(), sourceOff);
+    }
+
+    @Test
+    void hideOnlyLetsAnAuthoredBonusUseTheStableSetWithoutAnEmptyBlock() {
+        IntegrationPolicy hide = new IntegrationPolicy(IntegrationMode.HIDE_ORIGINAL_ONLY, true, true, true);
+        List<String> lines = nativeLines();
+        ManagedTooltip tooltip = tooltip(UNEQUIPPED, bonus(EARTH.bonusId(), "Authored replacement"));
+        assertEquals(ManagedTooltip.Outcome.REPLACED, tooltip.finish(lines, owned(), hide, true, EARTH));
+        assertFalse(lines.contains(heading));
+        assertTrue(lines.contains("\u00a77(4) Authored replacement"));
     }
 
     private ManagedTooltip tooltip(DisplayState state, DisplaySnapshot.BonusDisplay... bonuses) {

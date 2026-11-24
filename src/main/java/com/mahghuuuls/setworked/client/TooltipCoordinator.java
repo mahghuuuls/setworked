@@ -1,9 +1,11 @@
 package com.mahghuuuls.setworked.client;
 
+import com.mahghuuuls.setworked.integration.IntegrationMode;
+import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.SkipLog;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
-import com.mahghuuuls.setworked.network.ModeMessage;
 import com.mahghuuuls.setworks.client.ClientConfig;
+import com.mahghuuuls.setworks.client.ClientStore;
 import com.mahghuuuls.setworks.client.TooltipRenderer;
 import com.mahghuuuls.setworks.network.DisplaySnapshot;
 import com.mahghuuuls.setworks.network.DisplayState;
@@ -29,18 +31,21 @@ public final class TooltipCoordinator {
                                         boolean shift, TooltipRenderer.Translator translator,
                                         ItemTooltipEvent event) {
         ScorpionSet set = ScorpionSet.EARTH;
-        ModeMessage policy = ClientHooks.policy();
-        boolean authored = policy != null && policy.authoredReplacement();
-        if (setIds.contains(set.setId())) {
+        IntegrationPolicy policy = ClientHooks.policy(set);
+        boolean stockMirror = policy == null || !policy.authoredReplacement();
+        boolean staleMirror = stockMirror && ManagedTooltip.hasMirror(snapshot, set,
+                Collections.singletonList(set.setId()));
+        if (setIds.contains(set.setId()) && (policy == null || policy.mode() != IntegrationMode.DISABLED || staleMirror)) {
             pending.set(new RenderRequest(event, new ManagedTooltip(snapshot, state, shift, translator)));
             setIds = new ArrayList<>(setIds);
             setIds.remove(set.setId());
         }
-
         if (setIds.isEmpty()) {
             return Collections.emptyList();
         }
-        DisplaySnapshot unmanaged = authored ? snapshot : ManagedTooltip.withoutMirror(snapshot, set);
+
+        DisplaySnapshot unmanaged = stockMirror && ManagedTooltip.hasMirror(snapshot, set, setIds)
+                ? ManagedTooltip.withoutMirror(snapshot, set) : snapshot;
         return TooltipRenderer.render(unmanaged, state, setIds, shift, translator);
     }
 
@@ -50,22 +55,29 @@ public final class TooltipCoordinator {
         pending.remove();
         List<String> lines = event.getToolTip();
         OwnedTooltipLines owned = SourceCapture.take(event.getItemStack(), lines);
-        ModeMessage policy = ClientHooks.policy();
-        if (!ClientConfig.showTooltips()) {
+        ScorpionSet set = ScorpionSet.EARTH;
+        IntegrationPolicy policy = ClientHooks.policy(set);
+        boolean sourceMatches = ScorpionSet.forItem(event.getItemStack().getItem().getRegistryName()) == set;
+        boolean hideOnly = policy != null && policy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY;
+        boolean showParent = ClientConfig.showTooltips();
+        if (!showParent && !hideOnly) {
             return;
         }
 
-        ScorpionSet source = ScorpionSet.forItem(event.getItemStack().getItem().getRegistryName());
-        ScorpionSet set = ScorpionSet.EARTH;
-        boolean sourceMatches = source == set;
-        if (request == null || request.event.get() != event) {
-            if (sourceMatches && policy != null && policy.mirrorEligible()) {
+        ManagedTooltip tooltip;
+        if (showParent && request != null && request.event.get() == event) {
+            tooltip = request.tooltip;
+        } else if (hideOnly) {
+            tooltip = ManagedTooltip.NO_PARENT;
+        } else {
+            if (sourceMatches && policy != null && policy.canRemoveOriginal()
+                    && ClientStore.get().state().allSatisfiedPieces().containsKey(set.setId())) {
                 unavailable(set);
             }
             return;
         }
 
-        switch (request.tooltip.finish(lines, owned, policy, sourceMatches, set)) {
+        switch (tooltip.finish(lines, owned, policy, sourceMatches, set)) {
             case REPLACED:
                 diagnostics.recovered(set);
                 break;

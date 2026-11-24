@@ -57,6 +57,15 @@ public final class ScorpionSet {
         throw new IllegalArgumentException("Not an armor slot: " + slot);
     }
 
+    public static boolean isSetId(String id) {
+        for (ScorpionSet set : ALL) {
+            if (set.setId.equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static ScorpionSet forItem(ResourceLocation id) {
         for (ScorpionSet set : ALL) {
             for (ResourceLocation item : set.items) {

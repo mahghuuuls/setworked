@@ -10,7 +10,11 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public final class MoCreaturesSource {
     public enum Readiness {
-        ABSENT, UNSUPPORTED, ITEMS_UNAVAILABLE, SETTING_UNAVAILABLE, EFFECT_DISABLED, READY
+        ABSENT, UNSUPPORTED, ITEMS_UNAVAILABLE, SETTING_UNAVAILABLE, EFFECT_DISABLED, READY;
+
+        public boolean hasVerifiedEquipment() {
+            return this == READY || this == EFFECT_DISABLED || this == SETTING_UNAVAILABLE;
+        }
     }
 
     private MoCreaturesSource() {

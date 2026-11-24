@@ -1,47 +1,87 @@
 package com.mahghuuuls.setworked.network;
 
+import com.mahghuuuls.setworked.integration.IntegrationMode;
+import com.mahghuuuls.setworked.integration.IntegrationPolicy;
+import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModeMessageTest {
     @Test
-    void preservesTheAuthoritativeFlags() {
-        ByteBuf buffer = Unpooled.buffer();
-        try {
-            new ModeMessage(true, true, false).toBytes(buffer);
-            ModeMessage received = new ModeMessage();
-            received.fromBytes(buffer);
-            assertTrue(received.sourceEnabled());
-            assertTrue(received.mirrorEligible());
-            assertFalse(received.authoredReplacement());
-            assertEquals(0, buffer.readableBytes());
-        } finally {
-            buffer.release();
+    void preservesTheModeAndAuthoritativeFlagsForTheStableSet() {
+        for (IntegrationMode mode : IntegrationMode.values()) {
+            boolean verified = mode != IntegrationMode.DISABLED;
+            ByteBuf buffer = Unpooled.buffer();
+            try {
+                message(new IntegrationPolicy(mode, true, verified, true)).toBytes(buffer);
+                ModeMessage received = new ModeMessage();
+                received.fromBytes(buffer);
+                IntegrationPolicy earth = received.policyFor(ScorpionSet.EARTH);
+                assertEquals(mode, earth.mode());
+                assertTrue(earth.sourceReady());
+                assertEquals(verified, earth.equipmentVerified());
+                assertTrue(earth.authoredReplacement());
+                assertEquals(verified, earth.canRemoveOriginal());
+                assertEquals(0, buffer.readableBytes());
+            } finally {
+                buffer.release();
+            }
         }
     }
 
     @Test
     void unknownOrInconsistentPacketsCannotAuthorizeRemoval() {
-        reject(new byte[] {2, 7});
-        reject(new byte[] {1, 8});
-        reject(new byte[] {1, 2});
-        reject(new byte[] {1, 3, 0});
-        reject(new byte[] {1});
+        reject(Unpooled.wrappedBuffer(new byte[] {1, 1}));
+        reject(Unpooled.wrappedBuffer(new byte[] {2, 100}));
+        reject(Unpooled.wrappedBuffer(new byte[] {2, 1, 97}));
+        reject(packet("unknown:set", 0, 3));
+        reject(packet(ScorpionSet.EARTH.setId(), 3, 3));
+        reject(packet(ScorpionSet.EARTH.setId(), IntegrationMode.DISABLED.ordinal(), 3));
+        reject(packet(ScorpionSet.EARTH.setId(), 0, 8));
+        reject(packet(ScorpionSet.EARTH.setId(), 0, 3).writeByte(0));
     }
 
-    private static void reject(byte[] bytes) {
-        ByteBuf buffer = Unpooled.wrappedBuffer(bytes);
+    @Test
+    void unavailableSourceAndMissingModesCannotEnableRemoval() {
+        assertFalse(new IntegrationPolicy(IntegrationMode.HIDE_ORIGINAL_ONLY, false, true, false).canRemoveOriginal());
+        assertFalse(new IntegrationPolicy(IntegrationMode.INTEGRATED, true, false, false).canRemoveOriginal());
+        assertNull(new ModeMessage().policyFor(ScorpionSet.EARTH));
+    }
+
+    @Test
+    void modeParserKeepsMissingAndInvalidValuesDistinct() {
+        assertEquals(IntegrationMode.INTEGRATED, IntegrationMode.parse(null));
+        assertEquals(IntegrationMode.INTEGRATED, IntegrationMode.parse("Integrated"));
+        assertEquals(IntegrationMode.HIDE_ORIGINAL_ONLY, IntegrationMode.parse(" hide original only "));
+        assertEquals(IntegrationMode.DISABLED, IntegrationMode.parse("Disabled"));
+        assertNull(IntegrationMode.parse("remove"));
+        assertNull(IntegrationMode.parse(""));
+    }
+
+    private static ModeMessage message(IntegrationPolicy policy) {
+        return new ModeMessage(Collections.singletonMap(ScorpionSet.EARTH.setId(), policy));
+    }
+
+    private static ByteBuf packet(String id, int mode, int flags) {
+        byte[] bytes = id.getBytes(StandardCharsets.US_ASCII);
+        return Unpooled.buffer().writeByte(2).writeByte(1).writeByte(bytes.length).writeBytes(bytes)
+                .writeByte(mode).writeByte(flags);
+    }
+
+    private static void reject(ByteBuf buffer) {
         try {
-            ModeMessage received = new ModeMessage(true, true, true);
+            ModeMessage received = message(new IntegrationPolicy(IntegrationMode.INTEGRATED, true, true, true));
             received.fromBytes(buffer);
-            assertFalse(received.sourceEnabled());
-            assertFalse(received.mirrorEligible());
-            assertFalse(received.authoredReplacement());
+            assertNull(received.policyFor(ScorpionSet.EARTH));
             assertEquals(0, buffer.readableBytes());
         } finally {
             buffer.release();

@@ -21,9 +21,9 @@ public final class SetworksBridge {
     private SetworksBridge() {
     }
 
-    public static RegistrationResult register(ScorpionSet set) {
+    public static RegistrationResult register(ScorpionSet set, boolean mirror) {
         RegistrationResult result = SetworksApi.registerSet(equipment(set), OWNER);
-        if (!result.isOk()) {
+        if (!result.isOk() || !mirror) {
             return result;
         }
         return SetworksApi.registerBonus(BonusBuilder.bonus(set.bonusId())

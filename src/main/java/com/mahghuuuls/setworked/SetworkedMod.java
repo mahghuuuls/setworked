@@ -1,12 +1,8 @@
 package com.mahghuuuls.setworked;
 
-import com.mahghuuuls.setworked.compat.setworks.SetworksBridge;
-import com.mahghuuuls.setworked.integration.SkipLog;
-import com.mahghuuuls.setworked.integration.mocreatures.MoCreaturesSource;
-import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.ServerIntegrations;
 import com.mahghuuuls.setworked.mixin.TooltipMixins;
 import com.mahghuuuls.setworked.network.ModeMessage;
-import com.mahghuuuls.setworks.api.RegistrationResult;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
@@ -36,16 +32,15 @@ public final class SetworkedMod {
             serverSide = "com.mahghuuuls.setworked.SideHooks")
     public static SideHooks side;
 
-    private final SkipLog diagnostics = new SkipLog();
     private SimpleNetworkWrapper channel;
     private boolean bridgeReady;
-    private boolean sourceReady;
-    private boolean registered;
+    private ServerIntegrations integrations;
     private ModeMessage policy = new ModeMessage();
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         bridgeReady = TooltipMixins.parentSupported() && side.installClientBridge();
+        integrations = new ServerIntegrations(event.getSuggestedConfigurationFile());
         channel = NetworkRegistry.INSTANCE.newSimpleChannel(Tags.MOD_ID);
         channel.registerMessage(ModeMessage.Handler.class, ModeMessage.class, 0, Side.CLIENT);
         MinecraftForge.EVENT_BUS.register(this);
@@ -53,36 +48,13 @@ public final class SetworkedMod {
 
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
-        ScorpionSet set = ScorpionSet.EARTH;
-        MoCreaturesSource.Readiness source = MoCreaturesSource.readiness(set);
-        if (source == MoCreaturesSource.Readiness.ABSENT) {
-            return;
-        }
-        if (source != MoCreaturesSource.Readiness.READY) {
-            diagnostics.skip(set, sourceReason(source));
-            return;
-        }
-        sourceReady = true;
-        if (!bridgeReady) {
-            diagnostics.skip(set, "the Setworks tooltip bridge could not be verified");
-            return;
-        }
-        RegistrationResult result = SetworksBridge.register(set);
-        registered = result.isOk();
-        if (!registered) {
-            diagnostics.skip(set, "Setworks registration failed: " + result.message());
-        }
+        integrations.register(bridgeReady);
     }
 
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {
-        ScorpionSet set = ScorpionSet.EARTH;
-        boolean eligible = registered && SetworksBridge.eligible(set);
-        if (registered && !eligible) {
-            diagnostics.skip(set, "the final Setworks definition changed the original equipment requirements");
-        }
-        policy = new ModeMessage(sourceReady && bridgeReady, eligible,
-                bridgeReady && SetworksBridge.isAuthoredReplacement(set));
+        policy = integrations.freeze(bridgeReady);
+        integrations = null;
     }
 
     @SubscribeEvent
@@ -98,18 +70,5 @@ public final class SetworkedMod {
             return false;
         }
         return remoteSide != Side.SERVER || bridgeReady;
-    }
-
-    private static String sourceReason(MoCreaturesSource.Readiness source) {
-        switch (source) {
-            case UNSUPPORTED:
-                return "this Mo' Creatures version has no verified integration";
-            case ITEMS_UNAVAILABLE:
-                return "the expected armor items or slots could not be verified";
-            case EFFECT_DISABLED:
-                return "Mo' Creatures ArmorSetEffects is off";
-            default:
-                return "Mo' Creatures ArmorSetEffects could not be read";
-        }
     }
 }
