@@ -30,23 +30,26 @@ public final class TooltipCoordinator {
     public List<String> renderUnmanaged(DisplaySnapshot snapshot, DisplayState state, List<String> setIds,
                                         boolean shift, TooltipRenderer.Translator translator,
                                         ItemTooltipEvent event) {
-        ScorpionSet set = ScorpionSet.EARTH;
-        IntegrationPolicy policy = ClientHooks.policy(set);
-        boolean stockMirror = policy == null || !policy.authoredReplacement();
-        boolean staleMirror = stockMirror && ManagedTooltip.hasMirror(snapshot, set,
-                Collections.singletonList(set.setId()));
-        if (setIds.contains(set.setId()) && (policy == null || policy.mode() != IntegrationMode.DISABLED || staleMirror)) {
-            pending.set(new RenderRequest(event, new ManagedTooltip(snapshot, state, shift, translator)));
-            setIds = new ArrayList<>(setIds);
-            setIds.remove(set.setId());
+        List<ScorpionSet> managed = null;
+        List<String> unmanaged = setIds;
+        for (String id : setIds) {
+            ScorpionSet set = ScorpionSet.forSet(id);
+            if (set != null && manages(snapshot, set)) {
+                if (managed == null) {
+                    managed = new ArrayList<>();
+                    unmanaged = new ArrayList<>(setIds);
+                }
+                managed.add(set);
+                unmanaged.remove(id);
+            }
         }
-        if (setIds.isEmpty()) {
+        if (managed != null) {
+            pending.set(new RenderRequest(event, new ManagedTooltip(snapshot, state, shift, translator), managed));
+        }
+        if (unmanaged.isEmpty()) {
             return Collections.emptyList();
         }
-
-        DisplaySnapshot unmanaged = stockMirror && ManagedTooltip.hasMirror(snapshot, set, setIds)
-                ? ManagedTooltip.withoutMirror(snapshot, set) : snapshot;
-        return TooltipRenderer.render(unmanaged, state, setIds, shift, translator);
+        return TooltipRenderer.render(withoutUnmanagedMirrors(snapshot, unmanaged), state, unmanaged, shift, translator);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -55,28 +58,68 @@ public final class TooltipCoordinator {
         pending.remove();
         List<String> lines = event.getToolTip();
         OwnedTooltipLines owned = SourceCapture.take(event.getItemStack(), lines);
-        ScorpionSet set = ScorpionSet.EARTH;
-        IntegrationPolicy policy = ClientHooks.policy(set);
-        boolean sourceMatches = ScorpionSet.forItem(event.getItemStack().getItem().getRegistryName()) == set;
-        boolean hideOnly = policy != null && policy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY;
+        ScorpionSet source = ScorpionSet.forItem(event.getItemStack().getItem().getRegistryName());
         boolean showParent = ClientConfig.showTooltips();
-        if (!showParent && !hideOnly) {
-            return;
-        }
-
-        ManagedTooltip tooltip;
         if (showParent && request != null && request.event.get() == event) {
-            tooltip = request.tooltip;
-        } else if (hideOnly) {
-            tooltip = ManagedTooltip.NO_PARENT;
-        } else {
-            if (sourceMatches && policy != null && policy.canRemoveOriginal()
-                    && ClientStore.get().state().allSatisfiedPieces().containsKey(set.setId())) {
-                unavailable(set);
+            for (ScorpionSet set : request.sets) {
+                boolean sourceMatches = set == source;
+                finish(request.tooltip, lines, sourceMatches ? owned : null, ClientHooks.policy(set), sourceMatches, set);
             }
+            if (request.sets.contains(source)) {
+                return;
+            }
+        }
+        if (source == null) {
             return;
         }
+        IntegrationPolicy policy = ClientHooks.policy(source);
+        if (policy != null && policy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY) {
+            finish(ManagedTooltip.NO_PARENT, lines, owned, policy, true, source);
+        } else if (showParent && policy != null && policy.canRemoveOriginal()
+                && ClientStore.get().state().allSatisfiedPieces().containsKey(source.setId())) {
+            unavailable(source);
+        }
+    }
 
+    void reset() {
+        pending.remove();
+        SourceCapture.clear();
+        diagnostics.clear();
+    }
+
+    private static boolean manages(DisplaySnapshot snapshot, ScorpionSet set) {
+        IntegrationPolicy policy = ClientHooks.policy(set);
+        return policy == null || policy.mode() != IntegrationMode.DISABLED
+                || (!policy.authoredReplacement()
+                && ManagedTooltip.hasMirror(snapshot, set, Collections.singletonList(set.setId())));
+    }
+
+    private static DisplaySnapshot withoutUnmanagedMirrors(DisplaySnapshot snapshot, List<String> setIds) {
+        List<DisplaySnapshot.BonusDisplay> filtered = null;
+        for (DisplaySnapshot.BonusDisplay bonus : snapshot.bonuses()) {
+            ScorpionSet set = ScorpionSet.forBonus(bonus.id());
+            if (set == null) {
+                continue;
+            }
+            IntegrationPolicy policy = ClientHooks.policy(set);
+            if (policy != null && policy.authoredReplacement()) {
+                continue;
+            }
+            for (String id : setIds) {
+                if (bonus.displayedUnder(id)) {
+                    if (filtered == null) {
+                        filtered = new ArrayList<>(snapshot.bonuses());
+                    }
+                    filtered.remove(bonus);
+                    break;
+                }
+            }
+        }
+        return filtered == null ? snapshot : new DisplaySnapshot(snapshot.sets(), filtered);
+    }
+
+    private void finish(ManagedTooltip tooltip, List<String> lines, OwnedTooltipLines owned, IntegrationPolicy policy,
+                        boolean sourceMatches, ScorpionSet set) {
         switch (tooltip.finish(lines, owned, policy, sourceMatches, set)) {
             case REPLACED:
                 diagnostics.recovered(set);
@@ -92,12 +135,6 @@ public final class TooltipCoordinator {
         }
     }
 
-    void reset() {
-        pending.remove();
-        SourceCapture.clear();
-        diagnostics.clear();
-    }
-
     private void unavailable(ScorpionSet set) {
         diagnostics.skip(set, "the managed Setworks presentation is unavailable");
     }
@@ -105,10 +142,12 @@ public final class TooltipCoordinator {
     private static final class RenderRequest {
         private final WeakReference<ItemTooltipEvent> event;
         private final ManagedTooltip tooltip;
+        private final List<ScorpionSet> sets;
 
-        private RenderRequest(ItemTooltipEvent event, ManagedTooltip tooltip) {
+        private RenderRequest(ItemTooltipEvent event, ManagedTooltip tooltip, List<ScorpionSet> sets) {
             this.event = new WeakReference<>(event);
             this.tooltip = tooltip;
+            this.sets = sets;
         }
     }
 }

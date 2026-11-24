@@ -26,11 +26,16 @@ public final class SetworksBridge {
         if (!result.isOk() || !mirror) {
             return result;
         }
-        return SetworksApi.registerBonus(BonusBuilder.bonus(set.bonusId())
+        return SetworksApi.registerBonus(mirrorBonus(set), OWNER);
+    }
+
+    static BonusDefinition mirrorBonus(ScorpionSet set) {
+        return BonusBuilder.bonus(set.bonusId())
                 .requiresAll(set.setId())
                 .description(set.descriptionKey())
                 .condition("setworked:source_owned", (player, context) -> false)
-                .conditionInterval(Integer.MAX_VALUE), OWNER);
+                .conditionInterval(Integer.MAX_VALUE)
+                .build();
     }
 
     public static boolean eligible(ScorpionSet set) {
@@ -60,7 +65,7 @@ public final class SetworksBridge {
         return SetworksMod.runtime().registry().definitions();
     }
 
-    private static SetDefinition equipment(ScorpionSet set) {
+    static SetDefinition equipment(ScorpionSet set) {
         return SetBuilder.set(set.setId()).displayName(set.titleKey()).armor(
                 ItemFilter.item(set.item(EntityEquipmentSlot.HEAD).toString()),
                 ItemFilter.item(set.item(EntityEquipmentSlot.CHEST).toString()),

@@ -35,9 +35,10 @@ public final class ServerIntegrations {
     }
 
     public void register(boolean bridgeReady) {
+        MoCreaturesSource moCreatures = MoCreaturesSource.open();
         for (ScorpionSet set : ScorpionSet.ALL) {
             IntegrationMode mode = configured.get(set);
-            MoCreaturesSource.Readiness source = MoCreaturesSource.readiness(set);
+            MoCreaturesSource.Readiness source = moCreatures.readiness(set);
             if (source == MoCreaturesSource.Readiness.ABSENT || mode == IntegrationMode.DISABLED) {
                 continue;
             }

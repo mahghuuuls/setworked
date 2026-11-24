@@ -17,16 +17,23 @@ public final class MoCreaturesSource {
         }
     }
 
-    private MoCreaturesSource() {
+    private final Readiness installed;
+
+    private MoCreaturesSource(Readiness installed) {
+        this.installed = installed;
     }
 
-    public static Readiness readiness(ScorpionSet set) {
+    public static MoCreaturesSource open() {
         ModContainer mod = Loader.instance().getIndexedModList().get(ScorpionSet.SOURCE);
         if (mod == null) {
-            return Readiness.ABSENT;
+            return new MoCreaturesSource(Readiness.ABSENT);
         }
-        if (!"12.5.1".equals(mod.getVersion())) {
-            return Readiness.UNSUPPORTED;
+        return new MoCreaturesSource("12.5.1".equals(mod.getVersion()) ? loadSettings() : Readiness.UNSUPPORTED);
+    }
+
+    public Readiness readiness(ScorpionSet set) {
+        if (installed == Readiness.ABSENT || installed == Readiness.UNSUPPORTED) {
+            return installed;
         }
         for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
             if (slot.getSlotType() != EntityEquipmentSlot.Type.ARMOR) {
@@ -38,6 +45,10 @@ public final class MoCreaturesSource {
                 return Readiness.ITEMS_UNAVAILABLE;
             }
         }
+        return installed;
+    }
+
+    private static Readiness loadSettings() {
         try {
             Class<?> modClass = Class.forName("drzhark.mocreatures.MoCreatures", false, Launch.classLoader);
             Object proxy = modClass.getField("proxy").get(null);
