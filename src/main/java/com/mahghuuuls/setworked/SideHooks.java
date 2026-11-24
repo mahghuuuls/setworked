@@ -1,0 +1,13 @@
+package com.mahghuuuls.setworked;
+
+import com.mahghuuuls.setworked.network.ModeMessage;
+import net.minecraft.network.INetHandler;
+
+public class SideHooks {
+    public boolean installClientBridge() {
+        return true;
+    }
+
+    public void receivePolicy(INetHandler connection, ModeMessage policy) {
+    }
+}

@@ -1,0 +1,104 @@
+package com.mahghuuuls.setworked.client;
+
+import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.network.ModeMessage;
+import com.mahghuuuls.setworks.api.ThresholdMode;
+import com.mahghuuuls.setworks.client.TooltipRenderer;
+import com.mahghuuuls.setworks.network.DisplaySnapshot;
+import com.mahghuuuls.setworks.network.DisplayState;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ManagedTooltipTest {
+    private static final ScorpionSet EARTH = ScorpionSet.EARTH;
+    private static final String WITNESS = "Unrelated tooltip line";
+    private static final ModeMessage INTEGRATED = new ModeMessage(true, true, false);
+    private static final DisplaySnapshot.SetDisplay SET = new DisplaySnapshot.SetDisplay(EARTH.setId(), "Earth",
+            ThresholdMode.CUMULATIVE, Collections.emptyList());
+    private static final DisplayState UNEQUIPPED = new DisplayState(
+            Collections.singletonMap(EARTH.setId(), Collections.emptyList()), Collections.emptySet());
+
+    private final String heading = new String("Set Bonus:");
+    private final String speed = new String(" Permanent Speed II");
+
+    @Test
+    void usesActualParentRenderOnlyAfterOwnershipAndReadiness() {
+        ManagedTooltip tooltip = tooltip(UNEQUIPPED, bonus(EARTH.bonusId(), "Permanent Speed II"));
+        List<String> lines = nativeLines();
+        assertEquals(ManagedTooltip.Outcome.REPLACED, tooltip.finish(lines, owned(), INTEGRATED, true, EARTH));
+        assertEquals(Arrays.asList(WITNESS, "", "\u00a76Earth (0/0)", "\u00a77(4) Permanent Speed II"), lines);
+    }
+
+    @Test
+    void nativeCaptureOnlyTrustsTheTwoActualAppendArguments() {
+        SourceCapture.Capture capture = new SourceCapture.Capture(null, nativeLines());
+        capture.record(heading);
+        capture.record(speed);
+        OwnedTooltipLines owned = capture.ownedPair();
+        assertNotNull(owned);
+
+        List<String> editedByAnotherContributor = new ArrayList<>(Arrays.asList(
+                new String(heading), new String(speed), WITNESS));
+        ManagedTooltip tooltip = tooltip(UNEQUIPPED, bonus(EARTH.bonusId(), "Permanent Speed II"),
+                bonus("fixture:authored", "Authored bonus"));
+        assertEquals(ManagedTooltip.Outcome.SOURCE_UNPROVEN,
+                tooltip.finish(editedByAnotherContributor, owned, INTEGRATED, true, EARTH));
+        assertEquals(nativeLines(), editedByAnotherContributor.subList(0, 3));
+        assertTrue(editedByAnotherContributor.contains("\u00a77(4) Authored bonus"));
+        assertFalse(editedByAnotherContributor.contains("\u00a77(4) Permanent Speed II"));
+    }
+
+    @Test
+    void preservesNativeTextWhenReplacementIsMissingOrBlank() {
+        List<String> missing = nativeLines();
+        assertEquals(ManagedTooltip.Outcome.REPLACEMENT_UNAVAILABLE,
+                tooltip(UNEQUIPPED).finish(missing, owned(), INTEGRATED, true, EARTH));
+        assertEquals(nativeLines(), missing);
+
+        List<String> blank = nativeLines();
+        assertEquals(ManagedTooltip.Outcome.REPLACEMENT_UNAVAILABLE,
+                tooltip(UNEQUIPPED, bonus(EARTH.bonusId(), "\u00a7a  ")).finish(blank, owned(), INTEGRATED, true, EARTH));
+        assertEquals(nativeLines(), blank);
+    }
+
+    @Test
+    void waitsForBothTheModeAndParentEquipmentSnapshots() {
+        for (ModeMessage policy : Arrays.asList(null, new ModeMessage(false, false, false))) {
+            List<String> lines = nativeLines();
+            ManagedTooltip tooltip = tooltip(UNEQUIPPED, bonus(EARTH.bonusId(), "Permanent Speed II"));
+            assertEquals(ManagedTooltip.Outcome.UNCHANGED, tooltip.finish(lines, owned(), policy, true, EARTH));
+            assertEquals(nativeLines(), lines);
+        }
+        List<String> beforeEquipmentSync = nativeLines();
+        ManagedTooltip tooltip = tooltip(DisplayState.empty(), bonus(EARTH.bonusId(), "Permanent Speed II"));
+        assertEquals(ManagedTooltip.Outcome.UNCHANGED,
+                tooltip.finish(beforeEquipmentSync, owned(), INTEGRATED, true, EARTH));
+        assertEquals(nativeLines(), beforeEquipmentSync);
+    }
+
+    private ManagedTooltip tooltip(DisplayState state, DisplaySnapshot.BonusDisplay... bonuses) {
+        DisplaySnapshot snapshot = new DisplaySnapshot(Collections.singletonList(SET), Arrays.asList(bonuses));
+        return new ManagedTooltip(snapshot, state, false, TooltipRenderer.RAW);
+    }
+
+    private static DisplaySnapshot.BonusDisplay bonus(String id, String description) {
+        return new DisplaySnapshot.BonusDisplay(id, description, false, Collections.singletonMap(EARTH.setId(), 4));
+    }
+
+    private OwnedTooltipLines owned() {
+        return new OwnedTooltipLines(heading, speed);
+    }
+
+    private List<String> nativeLines() {
+        return new ArrayList<>(Arrays.asList(heading, speed, WITNESS));
+    }
+}

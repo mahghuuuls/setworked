@@ -1,0 +1,85 @@
+package com.mahghuuuls.setworked.mixin;
+
+import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import net.minecraft.launchwrapper.Launch;
+import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import zone.rong.mixinbooter.ILateMixinLoader;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public final class TooltipMixins implements ILateMixinLoader {
+    private static final String PARENT = "com.mahghuuuls.setworks.client.TooltipHandler";
+    private static final String RENDERER = "com/mahghuuuls/setworks/client/TooltipRenderer";
+    private static final String RENDER = "(Lcom/mahghuuuls/setworks/network/DisplaySnapshot;"
+            + "Lcom/mahghuuuls/setworks/network/DisplayState;Ljava/util/List;ZL"
+            + RENDERER + "$Translator;)Ljava/util/List;";
+    private static final String SOURCE_TOOLTIP = "(Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;"
+            + "Ljava/util/List;Lnet/minecraft/client/util/ITooltipFlag;)V";
+
+    @Override
+    public List<String> getMixinConfigs() {
+        if (!FMLLaunchHandler.side().isClient()) {
+            return Collections.emptyList();
+        }
+
+        List<String> configs = new ArrayList<>();
+        if (parentSupported()) {
+            configs.add("mixins.setworked.parent.json");
+            if (sourceSupported()) {
+                configs.add("mixins.setworked.mocreatures.json");
+            }
+        }
+        return configs;
+    }
+
+    public static boolean parentSupported() {
+        return hasCallShape(PARENT, "onTooltip", null,
+                "(Lnet/minecraftforge/event/entity/player/ItemTooltipEvent;)V",
+                Opcodes.INVOKESTATIC, RENDERER, "render", RENDER, 1);
+    }
+
+    private static boolean sourceSupported() {
+        return hasCallShape(ScorpionSet.ARMOR_CLASS, "func_77624_a", "addInformation", SOURCE_TOOLTIP,
+                Opcodes.INVOKEINTERFACE, "java/util/List", "add", "(Ljava/lang/Object;)Z", 10);
+    }
+
+    private static boolean hasCallShape(String owner, String methodName, String alternateName, String descriptor,
+                                        int opcode, String callee, String call, String callDescriptor, int expected) {
+        try {
+            byte[] bytes = Launch.classLoader.getClassBytes(owner);
+            if (bytes == null) {
+                return false;
+            }
+            ClassNode node = new ClassNode();
+            new ClassReader(bytes).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            int count = 0;
+            for (MethodNode method : node.methods) {
+                if ((!methodName.equals(method.name) && !method.name.equals(alternateName))
+                        || !descriptor.equals(method.desc)) {
+                    continue;
+                }
+                for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                    if (instruction.getOpcode() == opcode && instruction instanceof MethodInsnNode) {
+                        MethodInsnNode invoked = (MethodInsnNode) instruction;
+                        if (callee.equals(invoked.owner) && call.equals(invoked.name)
+                                && callDescriptor.equals(invoked.desc)) {
+                            count++;
+                        }
+                    }
+                }
+            }
+            return count == expected;
+        } catch (IOException | RuntimeException failure) {
+            return false;
+        }
+    }
+}

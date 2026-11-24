@@ -1,0 +1,52 @@
+package com.mahghuuuls.setworked.client;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class OwnedTooltipLinesTest {
+    private final String heading = new String("Set Bonus:");
+    private final String bonus = new String(" Permanent Speed II");
+    private final OwnedTooltipLines owned = new OwnedTooltipLines(heading, bonus);
+
+    @Test
+    void removesOnlyTheProvenPair() {
+        List<String> tooltip = lines("Item", heading, bonus, "Witness");
+        assertTrue(owned.remove(tooltip));
+        assertEquals(lines("Item", "Witness"), tooltip);
+    }
+
+    @Test
+    void equalStringsDoNotSupplyOrigin() {
+        List<String> tooltip = lines("Item", new String(heading), new String(bonus), "Witness");
+        List<String> before = new ArrayList<>(tooltip);
+        assertFalse(owned.remove(tooltip));
+        assertEquals(before, tooltip);
+    }
+
+    @Test
+    void duplicatedTextMakesRemovalAmbiguous() {
+        List<String> tooltip = lines(heading, bonus, "Witness", new String(heading), new String(bonus));
+        List<String> before = new ArrayList<>(tooltip);
+        assertFalse(owned.remove(tooltip));
+        assertEquals(before, tooltip);
+    }
+
+    @Test
+    void neverDeletesHalfOfTheContribution() {
+        List<String> tooltip = lines("Item", heading, "Inserted line", bonus);
+        List<String> before = new ArrayList<>(tooltip);
+        assertFalse(owned.remove(tooltip));
+        assertEquals(before, tooltip);
+    }
+
+    private static List<String> lines(String... values) {
+        return new ArrayList<>(Arrays.asList(values));
+    }
+}
