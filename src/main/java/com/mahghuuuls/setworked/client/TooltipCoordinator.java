@@ -3,7 +3,8 @@ package com.mahghuuuls.setworked.client;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.SkipLog;
-import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.IntegrationCatalog;
+import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworks.client.ClientConfig;
 import com.mahghuuuls.setworks.client.ClientStore;
 import com.mahghuuuls.setworks.client.TooltipRenderer;
@@ -30,10 +31,10 @@ public final class TooltipCoordinator {
     public List<String> renderUnmanaged(DisplaySnapshot snapshot, DisplayState state, List<String> setIds,
                                         boolean shift, TooltipRenderer.Translator translator,
                                         ItemTooltipEvent event) {
-        List<ScorpionSet> managed = null;
+        List<IntegrationSet> managed = null;
         List<String> unmanaged = setIds;
         for (String id : setIds) {
-            ScorpionSet set = ScorpionSet.forSet(id);
+            IntegrationSet set = IntegrationCatalog.forSet(id);
             if (set != null && manages(snapshot, set)) {
                 if (managed == null) {
                     managed = new ArrayList<>();
@@ -58,10 +59,10 @@ public final class TooltipCoordinator {
         pending.remove();
         List<String> lines = event.getToolTip();
         OwnedTooltipLines owned = SourceCapture.take(event.getItemStack(), lines);
-        ScorpionSet source = ScorpionSet.forItem(event.getItemStack().getItem().getRegistryName());
+        IntegrationSet source = IntegrationCatalog.forItem(event.getItemStack().getItem().getRegistryName());
         boolean showParent = ClientConfig.showTooltips();
         if (showParent && request != null && request.event.get() == event) {
-            for (ScorpionSet set : request.sets) {
+            for (IntegrationSet set : request.sets) {
                 boolean sourceMatches = set == source;
                 finish(request.tooltip, lines, sourceMatches ? owned : null, ClientHooks.policy(set), sourceMatches, set);
             }
@@ -87,7 +88,7 @@ public final class TooltipCoordinator {
         diagnostics.clear();
     }
 
-    private static boolean manages(DisplaySnapshot snapshot, ScorpionSet set) {
+    private static boolean manages(DisplaySnapshot snapshot, IntegrationSet set) {
         IntegrationPolicy policy = ClientHooks.policy(set);
         return policy == null || policy.mode() != IntegrationMode.DISABLED
                 || (!policy.authoredReplacement()
@@ -97,7 +98,7 @@ public final class TooltipCoordinator {
     private static DisplaySnapshot withoutUnmanagedMirrors(DisplaySnapshot snapshot, List<String> setIds) {
         List<DisplaySnapshot.BonusDisplay> filtered = null;
         for (DisplaySnapshot.BonusDisplay bonus : snapshot.bonuses()) {
-            ScorpionSet set = ScorpionSet.forBonus(bonus.id());
+            IntegrationSet set = IntegrationCatalog.forBonus(bonus.id());
             if (set == null) {
                 continue;
             }
@@ -119,7 +120,7 @@ public final class TooltipCoordinator {
     }
 
     private void finish(ManagedTooltip tooltip, List<String> lines, OwnedTooltipLines owned, IntegrationPolicy policy,
-                        boolean sourceMatches, ScorpionSet set) {
+                        boolean sourceMatches, IntegrationSet set) {
         switch (tooltip.finish(lines, owned, policy, sourceMatches, set)) {
             case REPLACEMENT_UNAVAILABLE:
                 unavailable(set);
@@ -132,16 +133,16 @@ public final class TooltipCoordinator {
         }
     }
 
-    private void unavailable(ScorpionSet set) {
+    private void unavailable(IntegrationSet set) {
         diagnostics.skip(set, "the managed Setworks presentation is unavailable");
     }
 
     private static final class RenderRequest {
         private final WeakReference<ItemTooltipEvent> event;
         private final ManagedTooltip tooltip;
-        private final List<ScorpionSet> sets;
+        private final List<IntegrationSet> sets;
 
-        private RenderRequest(ItemTooltipEvent event, ManagedTooltip tooltip, List<ScorpionSet> sets) {
+        private RenderRequest(ItemTooltipEvent event, ManagedTooltip tooltip, List<IntegrationSet> sets) {
             this.event = new WeakReference<>(event);
             this.tooltip = tooltip;
             this.sets = sets;

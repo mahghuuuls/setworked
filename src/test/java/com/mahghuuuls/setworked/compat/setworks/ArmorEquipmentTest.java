@@ -1,6 +1,8 @@
 package com.mahghuuuls.setworked.compat.setworks;
 
-import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.IntegrationCatalog;
+import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import com.mahghuuuls.setworks.api.definition.BonusDefinition;
 import com.mahghuuuls.setworks.api.definition.SetDefinition;
 import com.mahghuuuls.setworks.api.definition.SetRequirement;
@@ -10,6 +12,7 @@ import com.mahghuuuls.setworks.core.match.PieceAssignment;
 import com.mahghuuuls.setworks.core.match.SlotCandidate;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -24,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class ScorpionEquipmentTest {
+class ArmorEquipmentTest {
     @ParameterizedTest
     @CsvSource({
             "setworked:mocreatures_scorpion_earth,dirt,setworked:mocreatures_scorpion_earth_speed,1",
@@ -34,11 +37,11 @@ class ScorpionEquipmentTest {
             "setworked:mocreatures_scorpion_undead,undead,setworked:mocreatures_scorpion_undead_strength,5"
     })
     void matchesOnlyNativeItemsInTheirArmorSlots(String setId, String suffix, String bonusId, int tooltipNumber) {
-        ScorpionSet set = ScorpionSet.forSet(setId);
+        IntegrationSet set = IntegrationCatalog.forSet(setId);
         assertNotNull(set);
         assertEquals(bonusId, set.bonusId());
         assertEquals("info.mocreatures.setbonusscorp" + tooltipNumber, set.descriptionKey());
-        assertSame(set, ScorpionSet.forBonus(bonusId));
+        assertSame(set, IntegrationCatalog.forBonus(bonusId));
 
         SetDefinition equipment = SetworksBridge.equipment(set);
         BonusDefinition bonus = SetworksBridge.mirrorBonus(set);
@@ -55,7 +58,7 @@ class ScorpionEquipmentTest {
         SlotCandidate legs = item("legs", "scorplegs" + suffix);
         SlotCandidate feet = item("feet", "scorpboots" + suffix);
         for (SlotCandidate piece : Arrays.asList(head, chest, legs, feet)) {
-            assertSame(set, ScorpionSet.forItem(new ResourceLocation(piece.item().registryName())));
+            assertSame(set, IntegrationCatalog.forItem(new ResourceLocation(piece.item().registryName())));
         }
 
         CompiledSet compiled = new CompiledSet(equipment);
@@ -78,11 +81,42 @@ class ScorpionEquipmentTest {
         assertFalse(assignment.containsKey("feet"));
     }
 
+    @Test
+    void neutralSageUsesOnlyItsFourNativeRegistrations() {
+        String id = "setworked:ebwizardry_sage_neutral";
+        IntegrationSet sage = IntegrationCatalog.forSet(id);
+        assertSame(WizardrySource.SAGE_NEUTRAL, sage);
+        SetDefinition equipment = SetworksBridge.equipment(sage);
+        BonusDefinition mirror = SetworksBridge.mirrorBonus(sage);
+        assertEquals("setworked:ebwizardry_sage_neutral_nonmatching_spells", mirror.id());
+        assertSame(sage, IntegrationCatalog.forBonus(mirror.id()));
+        assertEquals(4, mirror.requirementFor(id).effectiveThreshold(equipment));
+        assertTrue(mirror.effects().isEmpty());
+        assertEquals(1, mirror.conditions().size());
+
+        SlotCandidate helmet = item("head", "ebwizardry:sage_hat");
+        SlotCandidate robe = item("chest", "ebwizardry:sage_robe");
+        SlotCandidate leggings = item("legs", "ebwizardry:sage_leggings");
+        SlotCandidate boots = item("feet", "ebwizardry:sage_boots");
+        for (SlotCandidate piece : Arrays.asList(helmet, robe, leggings, boots)) {
+            assertSame(sage, IntegrationCatalog.forItem(new ResourceLocation(piece.item().registryName())));
+        }
+        CompiledSet compiled = new CompiledSet(equipment);
+        assertEquals(4, PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings, boots)).size());
+        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings)));
+        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings,
+                item("feet", "ebwizardry:sage_boots_fire"))));
+        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings,
+                item("feet", "ebwizardry:warlock_boots"))));
+        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings,
+                item("mainhand", "ebwizardry:sage_boots"))));
+    }
+
     private static SlotCandidate item(String slot, String id) {
         return new SlotCandidate(slot, slot, new ItemView() {
             @Override
             public String registryName() {
-                return "mocreatures:" + id;
+                return id.indexOf(':') >= 0 ? id : "mocreatures:" + id;
             }
 
             @Override

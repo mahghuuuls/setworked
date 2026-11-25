@@ -1,6 +1,7 @@
 package com.mahghuuuls.setworked.mixin;
 
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
 import org.objectweb.asm.ClassReader;
@@ -34,8 +35,11 @@ public final class TooltipMixins implements ILateMixinLoader {
         List<String> configs = new ArrayList<>();
         if (parentSupported()) {
             configs.add("mixins.setworked.parent.json");
-            if (sourceSupported()) {
+            if (sourceSupported(ScorpionSet.ARMOR_CLASS, 10)) {
                 configs.add("mixins.setworked.mocreatures.json");
+            }
+            if (sourceSupported(WizardrySource.ARMOR_CLASS, 5)) {
+                configs.add("mixins.setworked.wizardry.json");
             }
         }
         return configs;
@@ -47,9 +51,9 @@ public final class TooltipMixins implements ILateMixinLoader {
                 Opcodes.INVOKESTATIC, RENDERER, "render", RENDER, 1);
     }
 
-    private static boolean sourceSupported() {
-        return hasCallShape(ScorpionSet.ARMOR_CLASS, "func_77624_a", "addInformation", SOURCE_TOOLTIP,
-                Opcodes.INVOKEINTERFACE, "java/util/List", "add", "(Ljava/lang/Object;)Z", 10);
+    private static boolean sourceSupported(String owner, int appends) {
+        return hasCallShape(owner, "func_77624_a", "addInformation", SOURCE_TOOLTIP,
+                Opcodes.INVOKEINTERFACE, "java/util/List", "add", "(Ljava/lang/Object;)Z", appends);
     }
 
     private static boolean hasCallShape(String owner, String methodName, String alternateName, String descriptor,

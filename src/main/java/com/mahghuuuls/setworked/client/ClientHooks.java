@@ -2,7 +2,7 @@ package com.mahghuuuls.setworked.client;
 
 import com.mahghuuuls.setworked.SideHooks;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
-import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.network.ModeMessage;
 import com.mahghuuuls.setworks.client.TooltipHandler;
 import net.minecraft.client.Minecraft;
@@ -46,7 +46,7 @@ public final class ClientHooks extends SideHooks {
         });
     }
 
-    static IntegrationPolicy policy(ScorpionSet set) {
+    static IntegrationPolicy policy(IntegrationSet set) {
         return SESSION.policyFor(currentTransport(Minecraft.getMinecraft()), set);
     }
 

@@ -3,7 +3,8 @@ package com.mahghuuuls.setworked.network;
 import com.mahghuuuls.setworked.SetworkedMod;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
-import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.IntegrationCatalog;
+import com.mahghuuuls.setworked.integration.IntegrationSet;
 import io.netty.buffer.ByteBuf;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
@@ -15,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class ModeMessage implements IMessage {
-    private static final int PROTOCOL = 2;
+    private static final int PROTOCOL = 3;
     private static final int SOURCE_READY = 1;
     private static final int EQUIPMENT_VERIFIED = 2;
     private static final int AUTHORED_REPLACEMENT = 4;
@@ -29,7 +30,7 @@ public final class ModeMessage implements IMessage {
 
     public ModeMessage(Map<String, IntegrationPolicy> policies) {
         this.policies = new LinkedHashMap<>();
-        for (ScorpionSet set : ScorpionSet.ALL) {
+        for (IntegrationSet set : IntegrationCatalog.ALL) {
             IntegrationPolicy policy = policies.get(set.setId());
             if (policy != null) {
                 this.policies.put(set.setId(), policy);
@@ -37,7 +38,7 @@ public final class ModeMessage implements IMessage {
         }
     }
 
-    public IntegrationPolicy policyFor(ScorpionSet set) {
+    public IntegrationPolicy policyFor(IntegrationSet set) {
         return policies.get(set.setId());
     }
 
@@ -49,7 +50,7 @@ public final class ModeMessage implements IMessage {
                 return;
             }
             int count = buffer.readUnsignedByte();
-            if (count > ScorpionSet.ALL.size()) {
+            if (count > IntegrationCatalog.ALL.size()) {
                 return;
             }
             Map<String, IntegrationPolicy> decoded = new LinkedHashMap<>();
@@ -62,7 +63,7 @@ public final class ModeMessage implements IMessage {
                 buffer.skipBytes(length);
                 int modeIndex = buffer.readUnsignedByte();
                 int flags = buffer.readUnsignedByte();
-                if (!ScorpionSet.isSetId(id) || decoded.containsKey(id) || modeIndex >= IntegrationMode.values().length
+                if (IntegrationCatalog.forSet(id) == null || decoded.containsKey(id) || modeIndex >= IntegrationMode.values().length
                         || (flags & ~FLAGS) != 0
                         || (modeIndex == IntegrationMode.DISABLED.ordinal() && (flags & EQUIPMENT_VERIFIED) != 0)) {
                     return;

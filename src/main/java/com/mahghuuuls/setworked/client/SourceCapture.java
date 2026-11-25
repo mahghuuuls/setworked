@@ -1,6 +1,7 @@
 package com.mahghuuuls.setworked.client;
 
-import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.IntegrationCatalog;
+import com.mahghuuuls.setworked.integration.IntegrationSet;
 import net.minecraft.item.ItemStack;
 
 import java.lang.ref.WeakReference;
@@ -12,9 +13,10 @@ public final class SourceCapture {
     private SourceCapture() {
     }
 
-    public static void begin(ItemStack stack, List<String> lines, Object sourceItem) {
+    public static void begin(ItemStack stack, List<String> lines, Object sourceItem, String source) {
         CURRENT.remove();
-        if (sourceItem == stack.getItem() && ScorpionSet.forItem(stack.getItem().getRegistryName()) != null) {
+        IntegrationSet set = IntegrationCatalog.forItem(stack.getItem().getRegistryName());
+        if (sourceItem == stack.getItem() && set != null && source.equals(set.source())) {
             CURRENT.set(new Capture(stack, lines));
         }
     }
@@ -26,6 +28,11 @@ public final class SourceCapture {
             capture.record(line);
         }
         return appended;
+    }
+
+    public static boolean isCapturing(List<?> lines) {
+        Capture capture = CURRENT.get();
+        return capture != null && capture.list.get() == lines;
     }
 
     static OwnedTooltipLines take(ItemStack stack, List<String> lines) {

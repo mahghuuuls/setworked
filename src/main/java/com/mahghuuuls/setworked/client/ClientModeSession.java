@@ -1,7 +1,7 @@
 package com.mahghuuuls.setworked.client;
 
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
-import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.network.ModeMessage;
 
 final class ClientModeSession {
@@ -18,7 +18,7 @@ final class ClientModeSession {
         return newConnection;
     }
 
-    IntegrationPolicy policyFor(Object current, ScorpionSet set) {
+    IntegrationPolicy policyFor(Object current, IntegrationSet set) {
         return current != null && current == transport && snapshot != null ? snapshot.policyFor(set) : null;
     }
 

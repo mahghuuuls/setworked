@@ -2,13 +2,16 @@
 
 The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2. They use Mo’ Creatures Extended 12.5.1 with `ArmorSetEffects` enabled. Copy the example `.zs` files you want into the `scripts/` directory on the server and each client in the pack, then restart.
 
-| Scorpion set | Set ID | Mirrored bonus ID |
+| Equipment set | Set ID | Mirrored bonus ID |
 | --- | --- | --- |
 | Earth | `setworked:mocreatures_scorpion_earth` | `setworked:mocreatures_scorpion_earth_speed` |
 | Frost | `setworked:mocreatures_scorpion_frost` | `setworked:mocreatures_scorpion_frost_resistance` |
 | Fire | `setworked:mocreatures_scorpion_fire` | `setworked:mocreatures_scorpion_fire_resistance` |
 | Dark | `setworked:mocreatures_scorpion_dark` | `setworked:mocreatures_scorpion_dark_night_vision` |
 | Undead | `setworked:mocreatures_scorpion_undead` | `setworked:mocreatures_scorpion_undead_strength` |
+| Neutral Sage Armor | `setworked:ebwizardry_sage_neutral` | `setworked:ebwizardry_sage_neutral_nonmatching_spells` |
+
+The stock Neutral Sage entry applies to the qualified Electroblob's Wizardry 4.3.19 release without JAWMS or Ancient Spellcraft. The script files below use the Fire Scorpion entries.
 
 ## Change a mirrored description
 

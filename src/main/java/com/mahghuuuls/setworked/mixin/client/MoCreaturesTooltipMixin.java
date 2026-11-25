@@ -20,7 +20,7 @@ public abstract class MoCreaturesTooltipMixin {
     @Inject(method = {"func_77624_a", "addInformation"}, at = @At("HEAD"), require = 0)
     private void setworked$startCapture(ItemStack stack, World world, List<String> tooltip, ITooltipFlag flag,
                                       CallbackInfo callback) {
-        SourceCapture.begin(stack, tooltip, this);
+        SourceCapture.begin(stack, tooltip, this, ScorpionSet.SOURCE);
     }
 
     @Redirect(method = {"func_77624_a", "addInformation"},

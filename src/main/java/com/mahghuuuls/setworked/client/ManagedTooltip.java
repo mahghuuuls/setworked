@@ -2,7 +2,7 @@ package com.mahghuuuls.setworked.client;
 
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
-import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworks.client.TooltipRenderer;
 import com.mahghuuuls.setworks.network.DisplaySnapshot;
 import com.mahghuuuls.setworks.network.DisplayState;
@@ -33,7 +33,7 @@ final class ManagedTooltip {
     }
 
     Outcome finish(List<String> lines, OwnedTooltipLines owned, IntegrationPolicy policy, boolean sourceMatches,
-                   ScorpionSet set) {
+                   IntegrationSet set) {
         boolean authored = policy != null && policy.authoredReplacement();
         DisplaySnapshot authoredOnly = authored ? snapshot : withoutMirror(snapshot, set);
         boolean authorized = sourceMatches && policy != null && policy.canRemoveOriginal();
@@ -58,7 +58,7 @@ final class ManagedTooltip {
         return outcome;
     }
 
-    static DisplaySnapshot withoutMirror(DisplaySnapshot snapshot, ScorpionSet set) {
+    static DisplaySnapshot withoutMirror(DisplaySnapshot snapshot, IntegrationSet set) {
         List<DisplaySnapshot.BonusDisplay> bonuses = snapshot.bonuses();
         for (int index = 0; index < bonuses.size(); index++) {
             if (bonuses.get(index).id().equals(set.bonusId())) {
@@ -70,7 +70,7 @@ final class ManagedTooltip {
         return snapshot;
     }
 
-    static boolean hasMirror(DisplaySnapshot snapshot, ScorpionSet set, List<String> renderedSets) {
+    static boolean hasMirror(DisplaySnapshot snapshot, IntegrationSet set, List<String> renderedSets) {
         for (DisplaySnapshot.BonusDisplay bonus : snapshot.bonuses()) {
             if (bonus.id().equals(set.bonusId())) {
                 for (String id : renderedSets) {
@@ -83,7 +83,7 @@ final class ManagedTooltip {
         return false;
     }
 
-    private static boolean hasAuthoredBonus(DisplaySnapshot snapshot, ScorpionSet set) {
+    private static boolean hasAuthoredBonus(DisplaySnapshot snapshot, IntegrationSet set) {
         for (DisplaySnapshot.BonusDisplay bonus : snapshot.bonuses()) {
             if (bonus.displayedUnder(set.setId())) {
                 return true;
@@ -92,7 +92,7 @@ final class ManagedTooltip {
         return false;
     }
 
-    private boolean hasUsableReplacement(ScorpionSet set) {
+    private boolean hasUsableReplacement(IntegrationSet set) {
         for (DisplaySnapshot.BonusDisplay bonus : snapshot.bonuses()) {
             if (bonus.displayedUnder(set.setId()) && bonus.id().equals(set.bonusId())) {
                 String visible = TextFormatting.getTextWithoutFormattingCodes(translator.translate(bonus.description()));
@@ -102,7 +102,7 @@ final class ManagedTooltip {
         return false;
     }
 
-    private List<String> render(DisplaySnapshot selected, ScorpionSet set) {
+    private List<String> render(DisplaySnapshot selected, IntegrationSet set) {
         return TooltipRenderer.render(selected, state, Collections.singletonList(set.setId()), shift, translator);
     }
 }

@@ -1,5 +1,6 @@
 package com.mahghuuuls.setworked.client;
 
+import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
@@ -20,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ManagedTooltipTest {
-    private static final ScorpionSet EARTH = ScorpionSet.EARTH;
+    private static final IntegrationSet EARTH = ScorpionSet.EARTH;
     private static final String WITNESS = "Unrelated tooltip line";
     private static final IntegrationPolicy INTEGRATED = new IntegrationPolicy(IntegrationMode.INTEGRATED, true, true, false);
     private static final DisplaySnapshot.SetDisplay SET = new DisplaySnapshot.SetDisplay(EARTH.setId(), "Earth",
