@@ -24,7 +24,8 @@ import java.util.Map;
         name = Tags.MOD_NAME,
         version = Tags.VERSION,
         acceptedMinecraftVersions = "[1.12.2]",
-        dependencies = "required-after:setworks@[1.1.0,);required-after:mixinbooter@[12.1,);after:mocreatures;after:ebwizardry",
+        dependencies = "required-after:setworks@[1.1.0,);required-after:mixinbooter@[12.1,);"
+                + "after:mocreatures;after:ebwizardry;after:ancientspellcraft",
         useMetadata = false
 )
 public final class SetworkedMod {

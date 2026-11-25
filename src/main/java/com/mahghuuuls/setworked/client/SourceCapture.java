@@ -18,7 +18,7 @@ public final class SourceCapture {
         CURRENT.remove();
         IntegrationSet set = IntegrationCatalog.forItem(stack.getItem().getRegistryName());
         if (sourceItem == stack.getItem() && set != null && source.equals(set.source())) {
-            CURRENT.set(new Capture(stack, lines));
+            CURRENT.set(new Capture(stack, lines, set));
         }
     }
 
@@ -31,9 +31,9 @@ public final class SourceCapture {
         return appended;
     }
 
-    public static boolean isCapturing(List<?> lines) {
+    public static IntegrationSet capturedSet(List<?> lines) {
         Capture capture = CURRENT.get();
-        return capture != null && capture.list.get() == lines;
+        return capture != null && capture.list.get() == lines ? capture.set : null;
     }
 
     public static void recordJawmsInsertion(List<String> lines, String heading, String replacement) {
@@ -60,15 +60,17 @@ public final class SourceCapture {
     static final class Capture {
         private final WeakReference<ItemStack> item;
         private final WeakReference<List<?>> list;
+        private final IntegrationSet set;
         private int count;
         private String heading;
         private String bonus;
         private String jawmsLine;
         private int jawmsInsertions;
 
-        Capture(ItemStack stack, List<String> lines) {
+        Capture(ItemStack stack, List<String> lines, IntegrationSet set) {
             item = new WeakReference<>(stack);
             list = new WeakReference<>(lines);
+            this.set = set;
         }
 
         void record(Object line) {

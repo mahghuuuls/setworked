@@ -17,12 +17,14 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class ModeMessage implements IMessage {
-    private static final int PROTOCOL = 4;
+    private static final int PROTOCOL = 5;
     private static final int STOCK_SOURCE = 1;
     private static final int EQUIPMENT_VERIFIED = 2;
     private static final int AUTHORED_REPLACEMENT = 4;
     private static final int JAWMS_SAGE_SOURCE = 8;
-    private static final int FLAGS = STOCK_SOURCE | EQUIPMENT_VERIFIED | AUTHORED_REPLACEMENT | JAWMS_SAGE_SOURCE;
+    private static final int ANCIENT_WARLOCK_SOURCE = 16;
+    private static final int SOURCE_FLAGS = STOCK_SOURCE | JAWMS_SAGE_SOURCE | ANCIENT_WARLOCK_SOURCE;
+    private static final int FLAGS = SOURCE_FLAGS | EQUIPMENT_VERIFIED | AUTHORED_REPLACEMENT;
     private static final int MAX_ID_LENGTH = 96;
 
     private Map<String, IntegrationPolicy> policies = Collections.emptyMap();
@@ -66,23 +68,22 @@ public final class ModeMessage implements IMessage {
                 int modeIndex = buffer.readUnsignedByte();
                 int flags = buffer.readUnsignedByte();
                 IntegrationSet set = IntegrationCatalog.forSet(id);
-                boolean stock = (flags & STOCK_SOURCE) != 0;
-                boolean jawms = (flags & JAWMS_SAGE_SOURCE) != 0;
                 if (set == null || decoded.containsKey(id) || modeIndex >= IntegrationMode.values().length
-                        || (flags & ~FLAGS) != 0
-                        || (jawms && (stock || !SourcePresentation.JAWMS_SAGE.appliesTo(set)))
+                        || (flags & ~FLAGS) != 0 || Integer.bitCount(flags & SOURCE_FLAGS) > 1
                         || (modeIndex == IntegrationMode.DISABLED.ordinal() && (flags & EQUIPMENT_VERIFIED) != 0)) {
                     return;
                 }
-                SourcePresentation presentation = SourcePresentation.UNAVAILABLE;
-                if (stock) {
-                    presentation = SourcePresentation.STOCK;
-                } else if (jawms) {
-                    presentation = SourcePresentation.JAWMS_SAGE;
+                SourcePresentation presentation = presentation(flags & SOURCE_FLAGS);
+                if (!presentation.appliesTo(set)) {
+                    return;
+                }
+                float potency = presentation == SourcePresentation.ANCIENT_WARLOCK ? buffer.readFloat() : 0;
+                if (!Float.isFinite(potency)) {
+                    return;
                 }
                 decoded.put(id, new IntegrationPolicy(IntegrationMode.values()[modeIndex], presentation,
                         (flags & EQUIPMENT_VERIFIED) != 0,
-                        (flags & AUTHORED_REPLACEMENT) != 0));
+                        (flags & AUTHORED_REPLACEMENT) != 0, potency));
             }
             if (!buffer.isReadable()) {
                 policies = decoded;
@@ -107,6 +108,22 @@ public final class ModeMessage implements IMessage {
             buffer.writeByte(presentationFlag(policy.presentation())
                     | (policy.equipmentVerified() ? EQUIPMENT_VERIFIED : 0)
                     | (policy.authoredReplacement() ? AUTHORED_REPLACEMENT : 0));
+            if (policy.presentation() == SourcePresentation.ANCIENT_WARLOCK) {
+                buffer.writeFloat(policy.warlockPotency());
+            }
+        }
+    }
+
+    private static SourcePresentation presentation(int flag) {
+        switch (flag) {
+            case STOCK_SOURCE:
+                return SourcePresentation.STOCK;
+            case JAWMS_SAGE_SOURCE:
+                return SourcePresentation.JAWMS_SAGE;
+            case ANCIENT_WARLOCK_SOURCE:
+                return SourcePresentation.ANCIENT_WARLOCK;
+            default:
+                return SourcePresentation.UNAVAILABLE;
         }
     }
 
@@ -116,6 +133,8 @@ public final class ModeMessage implements IMessage {
                 return STOCK_SOURCE;
             case JAWMS_SAGE:
                 return JAWMS_SAGE_SOURCE;
+            case ANCIENT_WARLOCK:
+                return ANCIENT_WARLOCK_SOURCE;
             default:
                 return 0;
         }

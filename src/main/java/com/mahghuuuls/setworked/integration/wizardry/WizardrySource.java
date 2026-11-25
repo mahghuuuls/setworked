@@ -16,7 +16,7 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,31 +24,38 @@ public final class WizardrySource {
     public static final String SOURCE = "ebwizardry";
     public static final String ARMOR_CLASS = "electroblob.wizardry.item.ItemWizardArmour";
     public static final int STOCK_SAGE_DISCOUNT_PERCENT = 20;
+    public static final int STOCK_WARLOCK_SPEED_PERCENT = 20;
     private static final HashCode QUALIFIED_ARTIFACT = HashCode.fromString(
             "8a7f94dbccac622febff5111f3b3c2ba439e1d2b2c743f2a5c31fdfcd92d241c");
-    public static final IntegrationSet SAGE_NEUTRAL = sage("neutral", "");
-    public static final List<IntegrationSet> SAGE_SETS;
-    private static final Map<IntegrationSet, String> SAGE_ELEMENTS = new LinkedHashMap<>();
-
-    static {
-        SAGE_ELEMENTS.put(SAGE_NEUTRAL, null);
-        for (String element : new String[]{"fire", "ice", "lightning", "necromancy", "earth", "sorcery", "healing"}) {
-            SAGE_ELEMENTS.put(sage(element, "_" + element), element);
-        }
-        SAGE_SETS = Collections.unmodifiableList(new ArrayList<>(SAGE_ELEMENTS.keySet()));
-    }
+    private static final Map<IntegrationSet, String> ELEMENTS = new HashMap<>();
+    public static final List<IntegrationSet> SAGE_SETS =
+            armorFamily("sage", "hat", "_nonmatching_spells", "setworked.ebwizardry_sage.cost");
+    public static final List<IntegrationSet> WARLOCK_SETS =
+            armorFamily("warlock", "hood", "_full_set", "setworked.ebwizardry_warlock.speed");
+    public static final IntegrationSet SAGE_NEUTRAL = SAGE_SETS.get(0);
+    public static final IntegrationSet WARLOCK_NEUTRAL = WARLOCK_SETS.get(0);
 
     private final SourceReadiness artifact;
-    private final SourceReadiness provider;
+    private final SourceReadiness sageProvider;
+    private final SourceReadiness warlockProvider;
 
-    private WizardrySource(SourceReadiness artifact, SourceReadiness provider) {
+    private WizardrySource(SourceReadiness artifact, SourceReadiness sageProvider, SourceReadiness warlockProvider) {
         this.artifact = artifact;
-        this.provider = provider;
+        this.sageProvider = sageProvider;
+        this.warlockProvider = warlockProvider;
     }
 
     public static WizardrySource open() {
         SourceReadiness artifact = verifyArtifact();
-        return new WizardrySource(artifact, artifact == SourceReadiness.READY ? provider() : artifact);
+        if (artifact != SourceReadiness.READY) {
+            return new WizardrySource(artifact, artifact, artifact);
+        }
+        boolean jawmsLoaded = Loader.isModLoaded(JawmsSource.MOD_ID);
+        boolean jawmsQualified = jawmsLoaded && JawmsSource.isQualified();
+        SourceReadiness warlock = jawmsLoaded && !jawmsQualified
+                ? SourceReadiness.unavailable(true, "the installed JAWMS artifact is not qualified for Warlock")
+                : AncientSpellcraftSource.warlockProfile();
+        return new WizardrySource(artifact, sageProvider(jawmsLoaded, jawmsQualified), warlock);
     }
 
     private static SourceReadiness verifyArtifact() {
@@ -73,30 +80,32 @@ public final class WizardrySource {
         if (artifact != SourceReadiness.READY) {
             return artifact;
         }
+        boolean warlock = WARLOCK_SETS.contains(set);
+        String armorClass = warlock ? "WARLOCK" : "SAGE";
         try {
             for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
-                if (slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR && !isExpectedSage(set, slot)) {
-                    return SourceReadiness.unavailable(false, "the expected Sage armor could not be verified");
+                if (slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR && !isExpectedArmor(set, slot, armorClass)) {
+                    return SourceReadiness.unavailable(false, "the expected Wizardry armor could not be verified");
                 }
             }
         } catch (ReflectiveOperationException | LinkageError | SecurityException failure) {
-            return SourceReadiness.unavailable(false, "the Sage armor properties could not be read");
+            return SourceReadiness.unavailable(false, "the Wizardry armor properties could not be read");
         }
-        return provider;
+        return warlock ? warlockProvider : sageProvider;
     }
 
-    private static SourceReadiness provider() {
-        if (Loader.isModLoaded("ancientspellcraft")) {
+    private static SourceReadiness sageProvider(boolean jawmsLoaded, boolean jawmsQualified) {
+        if (Loader.isModLoaded(AncientSpellcraftSource.MOD_ID)) {
             return SourceReadiness.unavailable(true, "the installed Ancient Spellcraft combination is not qualified for Sage");
         }
-        if (Loader.isModLoaded(JawmsSource.MOD_ID)) {
-            return JawmsSource.isQualified() ? SourceReadiness.JAWMS_SAGE
+        if (jawmsLoaded) {
+            return jawmsQualified ? SourceReadiness.JAWMS_SAGE
                     : SourceReadiness.unavailable(true, "the installed JAWMS artifact is not qualified for Sage");
         }
         return SourceReadiness.READY;
     }
 
-    private static boolean isExpectedSage(IntegrationSet set, EntityEquipmentSlot slot)
+    private static boolean isExpectedArmor(IntegrationSet set, EntityEquipmentSlot slot, String expectedClass)
             throws ReflectiveOperationException {
         Item item = ForgeRegistries.ITEMS.getValue(set.item(slot));
         if (!(item instanceof ItemArmor) || ((ItemArmor) item).armorType != slot
@@ -107,15 +116,24 @@ public final class WizardrySource {
         Field armorClass = armor.getField("armourClass");
         Object value = armorClass.get(item);
         Object element = armor.getField("element").get(item);
-        String expected = SAGE_ELEMENTS.get(set);
-        return value instanceof Enum<?> && "SAGE".equals(((Enum<?>) value).name())
+        String expected = ELEMENTS.get(set);
+        return value instanceof Enum<?> && expectedClass.equals(((Enum<?>) value).name())
                 && (expected == null ? element == null
                         : element instanceof Enum<?> && expected.equalsIgnoreCase(((Enum<?>) element).name()));
     }
 
-    private static IntegrationSet sage(String variant, String suffix) {
-        String id = "setworked:ebwizardry_sage_" + variant;
-        return new IntegrationSet(SOURCE, id, id + "_nonmatching_spells", "setworked.ebwizardry_sage.cost",
-                "sage_hat" + suffix, "sage_robe" + suffix, "sage_leggings" + suffix, "sage_boots" + suffix);
+    private static List<IntegrationSet> armorFamily(String family, String head, String bonusSuffix, String key) {
+        List<IntegrationSet> sets = new ArrayList<>();
+        for (String variant : new String[]{"neutral", "fire", "ice", "lightning", "necromancy", "earth", "sorcery", "healing"}) {
+            String element = "neutral".equals(variant) ? null : variant;
+            String suffix = element == null ? "" : "_" + element;
+            String id = "setworked:ebwizardry_" + family + "_" + variant;
+            IntegrationSet set = new IntegrationSet(SOURCE, id, id + bonusSuffix, key,
+                    family + "_" + head + suffix, family + "_robe" + suffix,
+                    family + "_leggings" + suffix, family + "_boots" + suffix);
+            ELEMENTS.put(set, element);
+            sets.add(set);
+        }
+        return Collections.unmodifiableList(sets);
     }
 }

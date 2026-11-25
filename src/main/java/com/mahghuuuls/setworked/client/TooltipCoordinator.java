@@ -1,6 +1,7 @@
 package com.mahghuuuls.setworked.client;
 
 import com.mahghuuuls.setworked.client.wizardry.JawmsDisplayRules;
+import com.mahghuuuls.setworked.client.wizardry.WarlockDescription;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.SkipLog;
@@ -75,8 +76,12 @@ public final class TooltipCoordinator {
             diagnostics.skip(source, skipReason);
         }
         String expected = rules != null && providerReady ? rules.expectedSourceLine() : null;
-        String localizedDefault = expected == null ? null
-                : I18n.format("setworked.ebwizardry_sage.jawms", rules.displayPoints());
+        String localizedDefault = null;
+        if (expected != null) {
+            localizedDefault = I18n.format("setworked.ebwizardry_sage.jawms", rules.displayPoints());
+        } else if (sourcePolicy != null && sourcePolicy.presentation() == SourcePresentation.ANCIENT_WARLOCK) {
+            localizedDefault = WarlockDescription.format(source, sourcePolicy.warlockPotency());
+        }
         OwnedTooltipLines owned = SourceCapture.take(stack, lines, expected);
         if (showParent && request != null && request.event.get() == event) {
             for (IntegrationSet set : request.sets) {

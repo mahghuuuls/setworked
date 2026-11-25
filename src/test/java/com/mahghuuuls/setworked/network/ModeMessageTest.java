@@ -65,18 +65,46 @@ class ModeMessageTest {
     }
 
     @Test
+    void preservesHostWarlockPotencyIndependentlyOfStockSets() {
+        Map<String, IntegrationPolicy> policies = new LinkedHashMap<>();
+        policies.put(WizardrySource.SAGE_NEUTRAL.setId(),
+                new IntegrationPolicy(IntegrationMode.INTEGRATED, SourcePresentation.STOCK, true, false));
+        policies.put(WizardrySource.WARLOCK_NEUTRAL.setId(),
+                new IntegrationPolicy(IntegrationMode.INTEGRATED, SourcePresentation.ANCIENT_WARLOCK, true, false, 0.075f));
+        ByteBuf buffer = Unpooled.buffer();
+        try {
+            new ModeMessage(policies).toBytes(buffer);
+            ModeMessage decoded = new ModeMessage();
+            decoded.fromBytes(buffer);
+            assertEquals(SourcePresentation.STOCK, decoded.policyFor(WizardrySource.SAGE_NEUTRAL).presentation());
+            IntegrationPolicy warlock = decoded.policyFor(WizardrySource.WARLOCK_NEUTRAL);
+            assertEquals(SourcePresentation.ANCIENT_WARLOCK, warlock.presentation());
+            assertEquals(0.075f, warlock.warlockPotency());
+            assertTrue(warlock.canRemoveOriginal());
+        } finally {
+            buffer.release();
+        }
+    }
+
+    @Test
     void unknownOrInconsistentPacketsCannotAuthorizeRemoval() {
         reject(Unpooled.wrappedBuffer(new byte[] {1, 1}));
         reject(Unpooled.wrappedBuffer(new byte[] {2, 0}));
         reject(Unpooled.wrappedBuffer(new byte[] {3, 0}));
-        reject(Unpooled.wrappedBuffer(new byte[] {4, 100}));
-        reject(Unpooled.wrappedBuffer(new byte[] {4, 1, 97}));
+        reject(Unpooled.wrappedBuffer(new byte[] {4, 0}));
+        reject(Unpooled.wrappedBuffer(new byte[] {5, 100}));
+        reject(Unpooled.wrappedBuffer(new byte[] {5, 1, 97}));
         reject(packet("unknown:set", 0, 3));
         reject(packet(ScorpionSet.EARTH.setId(), 3, 3));
         reject(packet(ScorpionSet.EARTH.setId(), IntegrationMode.DISABLED.ordinal(), 3));
         reject(packet(ScorpionSet.EARTH.setId(), 0, 8));
         reject(packet(WizardrySource.SAGE_NEUTRAL.setId(), 0, 9));
-        reject(packet(WizardrySource.SAGE_NEUTRAL.setId(), 0, 16));
+        reject(packet(WizardrySource.SAGE_NEUTRAL.setId(), 0, 32));
+        reject(packet(WizardrySource.SAGE_NEUTRAL.setId(), 0, 18).writeFloat(0.15f));
+        reject(packet(WizardrySource.WARLOCK_NEUTRAL.setId(), 0, 19).writeFloat(0.15f));
+        reject(packet(WizardrySource.WARLOCK_NEUTRAL.setId(), 0, 18));
+        reject(packet(WizardrySource.WARLOCK_NEUTRAL.setId(), 0, 18).writeFloat(Float.NaN));
+        reject(packet(WizardrySource.WARLOCK_NEUTRAL.setId(), 0, 18).writeFloat(Float.POSITIVE_INFINITY));
         reject(packet(ScorpionSet.EARTH.setId(), 0, 3).writeByte(0));
     }
 
@@ -103,7 +131,7 @@ class ModeMessageTest {
 
     private static ByteBuf packet(String id, int mode, int flags) {
         byte[] bytes = id.getBytes(StandardCharsets.US_ASCII);
-        return Unpooled.buffer().writeByte(4).writeByte(1).writeByte(bytes.length).writeBytes(bytes)
+        return Unpooled.buffer().writeByte(5).writeByte(1).writeByte(bytes.length).writeBytes(bytes)
                 .writeByte(mode).writeByte(flags);
     }
 
@@ -113,6 +141,7 @@ class ModeMessageTest {
             received.fromBytes(buffer);
             assertNull(received.policyFor(ScorpionSet.EARTH));
             assertNull(received.policyFor(WizardrySource.SAGE_NEUTRAL));
+            assertNull(received.policyFor(WizardrySource.WARLOCK_NEUTRAL));
             assertEquals(0, buffer.readableBytes());
         } finally {
             buffer.release();

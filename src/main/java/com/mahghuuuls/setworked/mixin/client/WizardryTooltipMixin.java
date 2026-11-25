@@ -1,6 +1,7 @@
 package com.mahghuuuls.setworked.mixin.client;
 
 import com.mahghuuuls.setworked.client.SourceCapture;
+import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
@@ -29,7 +30,7 @@ public abstract class WizardryTooltipMixin {
     @Redirect(method = {"func_77624_a", "addInformation"},
             at = @At(value = "INVOKE", target = "Ljava/util/List;add(Ljava/lang/Object;)Z", ordinal = 3), require = 0)
     private boolean setworked$captureHeading(List<Object> tooltip, Object line) {
-        if (SourceCapture.isCapturing(tooltip)
+        if (SourceCapture.capturedSet(tooltip) != null
                 && setworked$matchesSourceLine(line, I18n.format("item.ebwizardry:wizard_armour.full_set"))) {
             return SourceCapture.append(tooltip, line);
         }
@@ -39,9 +40,19 @@ public abstract class WizardryTooltipMixin {
     @Redirect(method = {"func_77624_a", "addInformation"},
             at = @At(value = "INVOKE", target = "Ljava/util/List;add(Ljava/lang/Object;)Z", ordinal = 4), require = 0)
     private boolean setworked$captureBonus(List<Object> tooltip, Object line) {
-        if (SourceCapture.isCapturing(tooltip) && setworked$matchesSourceLine(line,
-                I18n.format("item.ebwizardry:sage_armour.full_set_bonus", WizardrySource.STOCK_SAGE_DISCOUNT_PERCENT))) {
-            return SourceCapture.append(tooltip, line);
+        IntegrationSet set = SourceCapture.capturedSet(tooltip);
+        if (set != null) {
+            String description;
+            if (WizardrySource.WARLOCK_SETS.contains(set)) {
+                description = I18n.format("item.ebwizardry:warlock_armour.full_set_bonus",
+                        WizardrySource.STOCK_WARLOCK_SPEED_PERCENT);
+            } else {
+                description = I18n.format("item.ebwizardry:sage_armour.full_set_bonus",
+                        WizardrySource.STOCK_SAGE_DISCOUNT_PERCENT);
+            }
+            if (setworked$matchesSourceLine(line, description)) {
+                return SourceCapture.append(tooltip, line);
+            }
         }
         return tooltip.add(line);
     }

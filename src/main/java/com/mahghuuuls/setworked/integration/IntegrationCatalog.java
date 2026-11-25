@@ -20,6 +20,7 @@ public final class IntegrationCatalog {
     static {
         List<IntegrationSet> sets = new ArrayList<>(ScorpionSet.ALL);
         sets.addAll(WizardrySource.SAGE_SETS);
+        sets.addAll(WizardrySource.WARLOCK_SETS);
         ALL = Collections.unmodifiableList(sets);
 
         for (IntegrationSet set : ALL) {

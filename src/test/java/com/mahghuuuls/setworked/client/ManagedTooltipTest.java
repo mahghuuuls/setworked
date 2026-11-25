@@ -44,7 +44,7 @@ class ManagedTooltipTest {
 
     @Test
     void nativeCaptureOnlyTrustsTheTwoActualAppendArguments() {
-        SourceCapture.Capture capture = new SourceCapture.Capture(null, nativeLines());
+        SourceCapture.Capture capture = new SourceCapture.Capture(null, nativeLines(), null);
         capture.record(heading);
         capture.record(speed);
         OwnedTooltipLines owned = capture.ownedPair();
@@ -139,6 +139,44 @@ class ManagedTooltipTest {
                     tooltip.finish(lines, owned(), policy, true, sage, providerText));
             assertTrue(lines.contains("\u00a77(4) " + (current.equals(sage.descriptionKey()) ? providerText : current)));
         }
+    }
+
+    @Test
+    void keepsCapturedWarlockTextUntilThisConnectionSuppliesPolicy() {
+        IntegrationSet warlock = WizardrySource.WARLOCK_NEUTRAL;
+        List<String> names = Arrays.asList("head", "chest", "legs", "feet");
+        List<DisplaySnapshot.PieceDisplay> pieces = new ArrayList<>();
+        for (String name : names) {
+            pieces.add(new DisplaySnapshot.PieceDisplay(name, Collections.emptyList()));
+        }
+        DisplaySnapshot.SetDisplay set = new DisplaySnapshot.SetDisplay(warlock.setId(), "Neutral Warlock Armor",
+                ThresholdMode.CUMULATIVE, pieces);
+        DisplaySnapshot.BonusDisplay mirror = new DisplaySnapshot.BonusDisplay(warlock.bonusId(),
+                warlock.descriptionKey(), false, Collections.singletonMap(warlock.setId(), 4));
+        DisplaySnapshot cached = new DisplaySnapshot(Collections.singletonList(set), Collections.singletonList(mirror));
+        DisplayState equipped = new DisplayState(Collections.singletonMap(warlock.setId(), names),
+                Collections.singleton(warlock.bonusId()));
+        ManagedTooltip tooltip = new ManagedTooltip(cached, equipped, false, TooltipRenderer.RAW);
+
+        String nativeHeading = new String("§bFull set:");
+        String nativeBonus = new String("§b+15% Spell Potency");
+        List<String> original = Arrays.asList(nativeHeading, nativeBonus, WITNESS);
+        List<String> lines = new ArrayList<>(original);
+        SourceCapture.Capture capture = new SourceCapture.Capture(null, lines, warlock);
+        capture.record(nativeHeading);
+        capture.record(nativeBonus);
+        OwnedTooltipLines owned = capture.ownedPair();
+        assertNotNull(owned);
+        assertEquals(ManagedTooltip.Outcome.UNCHANGED, tooltip.finish(lines, owned, null, true, warlock, null));
+        assertEquals(original, lines);
+
+        String hostDescription = "+27.5 percentage points of potency";
+        IntegrationPolicy current = new IntegrationPolicy(IntegrationMode.INTEGRATED,
+                SourcePresentation.ANCIENT_WARLOCK, true, false, 0.275f);
+        assertEquals(ManagedTooltip.Outcome.REPLACED,
+                tooltip.finish(lines, owned, current, true, warlock, hostDescription));
+        assertEquals(Arrays.asList(WITNESS, "", "§6Neutral Warlock Armor (4/4)",
+                "§a(4) " + hostDescription), lines);
     }
 
     private ManagedTooltip tooltip(DisplayState state, DisplaySnapshot.BonusDisplay... bonuses) {

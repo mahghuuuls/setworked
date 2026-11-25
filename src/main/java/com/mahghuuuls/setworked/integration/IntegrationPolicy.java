@@ -5,13 +5,20 @@ public final class IntegrationPolicy {
     private final SourcePresentation presentation;
     private final boolean equipmentVerified;
     private final boolean authoredReplacement;
+    private final float warlockPotency;
 
     public IntegrationPolicy(IntegrationMode mode, SourcePresentation presentation, boolean equipmentVerified,
                              boolean authoredReplacement) {
+        this(mode, presentation, equipmentVerified, authoredReplacement, 0);
+    }
+
+    public IntegrationPolicy(IntegrationMode mode, SourcePresentation presentation, boolean equipmentVerified,
+                             boolean authoredReplacement, float warlockPotency) {
         this.mode = mode;
         this.presentation = presentation;
         this.equipmentVerified = equipmentVerified;
         this.authoredReplacement = authoredReplacement;
+        this.warlockPotency = warlockPotency;
     }
 
     public IntegrationMode mode() {
@@ -32,5 +39,9 @@ public final class IntegrationPolicy {
 
     public boolean authoredReplacement() {
         return authoredReplacement;
+    }
+
+    public float warlockPotency() {
+        return warlockPotency;
     }
 }

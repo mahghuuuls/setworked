@@ -9,15 +9,26 @@ public final class SourceReadiness {
     private final boolean verifiedEquipment;
     private final SourcePresentation presentation;
     private final String reason;
+    private final float warlockPotency;
 
     private SourceReadiness(boolean verifiedEquipment, SourcePresentation presentation, String reason) {
+        this(verifiedEquipment, presentation, reason, 0);
+    }
+
+    private SourceReadiness(boolean verifiedEquipment, SourcePresentation presentation, String reason,
+                            float warlockPotency) {
         this.verifiedEquipment = verifiedEquipment;
         this.presentation = presentation;
         this.reason = reason;
+        this.warlockPotency = warlockPotency;
     }
 
     public static SourceReadiness unavailable(boolean verifiedEquipment, String reason) {
         return new SourceReadiness(verifiedEquipment, SourcePresentation.UNAVAILABLE, reason);
+    }
+
+    public static SourceReadiness warlockPotency(float potency) {
+        return new SourceReadiness(true, SourcePresentation.ANCIENT_WARLOCK, null, potency);
     }
 
     public boolean hasVerifiedEquipment() {
@@ -30,5 +41,9 @@ public final class SourceReadiness {
 
     public SourcePresentation presentation() {
         return presentation;
+    }
+
+    public float warlockPotency() {
+        return warlockPotency;
     }
 }

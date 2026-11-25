@@ -17,8 +17,16 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 | Earth Sage Armor | `setworked:ebwizardry_sage_earth` | `setworked:ebwizardry_sage_earth_nonmatching_spells` |
 | Sorcery Sage Armor | `setworked:ebwizardry_sage_sorcery` | `setworked:ebwizardry_sage_sorcery_nonmatching_spells` |
 | Healing Sage Armor | `setworked:ebwizardry_sage_healing` | `setworked:ebwizardry_sage_healing_nonmatching_spells` |
+| Neutral Warlock Armor | `setworked:ebwizardry_warlock_neutral` | `setworked:ebwizardry_warlock_neutral_full_set` |
+| Fire Warlock Armor | `setworked:ebwizardry_warlock_fire` | `setworked:ebwizardry_warlock_fire_full_set` |
+| Ice Warlock Armor | `setworked:ebwizardry_warlock_ice` | `setworked:ebwizardry_warlock_ice_full_set` |
+| Lightning Warlock Armor | `setworked:ebwizardry_warlock_lightning` | `setworked:ebwizardry_warlock_lightning_full_set` |
+| Necromancy Warlock Armor | `setworked:ebwizardry_warlock_necromancy` | `setworked:ebwizardry_warlock_necromancy_full_set` |
+| Earth Warlock Armor | `setworked:ebwizardry_warlock_earth` | `setworked:ebwizardry_warlock_earth_full_set` |
+| Sorcery Warlock Armor | `setworked:ebwizardry_warlock_sorcery` | `setworked:ebwizardry_warlock_sorcery_full_set` |
+| Healing Warlock Armor | `setworked:ebwizardry_warlock_healing` | `setworked:ebwizardry_warlock_healing_full_set` |
 
-The Sage entries share these IDs across the qualified stock Electroblob's Wizardry 4.3.19 release and its JAWMS 1.5.0 profile. A Sage mirror normally explains the stock mana discount or the current JAWMS efficiency points. A script that edits the mirror description supplies its own text. The examples below use the Fire Scorpion entries.
+Sage uses the same IDs for the stock mana discount and the JAWMS 1.5.0 efficiency points. Warlock uses the same IDs for the stock movement bonus and the Ancient Spellcraft 1.8.3 potency override. A script that edits a mirror description supplies its own text. The examples below use the Fire Scorpion entries.
 
 ## Change a mirrored description
 

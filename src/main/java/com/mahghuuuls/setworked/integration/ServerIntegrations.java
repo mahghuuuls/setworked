@@ -18,7 +18,7 @@ import java.util.function.Function;
 public final class ServerIntegrations {
     private final SkipLog diagnostics = new SkipLog();
     private final Map<IntegrationSet, IntegrationMode> configured = new HashMap<>();
-    private final Map<IntegrationSet, SourcePresentation> readySources = new HashMap<>();
+    private final Map<IntegrationSet, SourceReadiness> readySources = new HashMap<>();
     private final Set<IntegrationSet> registered = new HashSet<>();
 
     public ServerIntegrations(File file) {
@@ -60,7 +60,7 @@ public final class ServerIntegrations {
             }
 
             if (source.presentation() != SourcePresentation.UNAVAILABLE) {
-                readySources.put(set, source.presentation());
+                readySources.put(set, source);
             } else {
                 diagnostics.skip(set, source.reason());
             }
@@ -83,8 +83,9 @@ public final class ServerIntegrations {
             }
             IntegrationMode mode = registered.contains(set) ? configured.get(set) : IntegrationMode.DISABLED;
             boolean authored = bridgeReady && SetworksBridge.isAuthoredReplacement(set);
-            policies.put(set.setId(), new IntegrationPolicy(mode,
-                    readySources.getOrDefault(set, SourcePresentation.UNAVAILABLE), verified, authored));
+            SourceReadiness source = readySources.getOrDefault(set, SourceReadiness.ABSENT);
+            policies.put(set.setId(), new IntegrationPolicy(mode, source.presentation(), verified, authored,
+                    source.warlockPotency()));
         }
         return new ModeMessage(policies);
     }
