@@ -5,6 +5,7 @@ import com.mahghuuuls.setworked.integration.IntegrationSet;
 import net.minecraft.item.ItemStack;
 
 import java.lang.ref.WeakReference;
+import java.util.Collections;
 import java.util.List;
 
 public final class SourceCapture {
@@ -35,11 +36,21 @@ public final class SourceCapture {
         return capture != null && capture.list.get() == lines;
     }
 
-    static OwnedTooltipLines take(ItemStack stack, List<String> lines) {
+    public static void recordJawmsInsertion(List<String> lines, String heading, String replacement) {
+        Capture capture = CURRENT.get();
+        if (capture != null && capture.list.get() == lines && heading.equals(capture.heading)) {
+            capture.jawmsInsertions++;
+            capture.jawmsLine = replacement;
+        }
+    }
+
+    static OwnedTooltipLines take(ItemStack stack, List<String> lines, String expectedJawmsLine) {
         Capture capture = CURRENT.get();
         CURRENT.remove();
-        return capture != null && capture.item.get() == stack && capture.list.get() == lines
-                ? capture.ownedPair() : null;
+        if (capture == null || capture.item.get() != stack || capture.list.get() != lines) {
+            return null;
+        }
+        return expectedJawmsLine == null ? capture.ownedPair() : capture.ownedJawmsPair(lines, expectedJawmsLine);
     }
 
     static void clear() {
@@ -52,6 +63,8 @@ public final class SourceCapture {
         private int count;
         private String heading;
         private String bonus;
+        private String jawmsLine;
+        private int jawmsInsertions;
 
         Capture(ItemStack stack, List<String> lines) {
             item = new WeakReference<>(stack);
@@ -71,6 +84,13 @@ public final class SourceCapture {
 
         OwnedTooltipLines ownedPair() {
             return count == 2 && heading != null && bonus != null ? new OwnedTooltipLines(heading, bonus) : null;
+        }
+
+        private OwnedTooltipLines ownedJawmsPair(List<String> lines, String expected) {
+            return count == 2 && jawmsInsertions == 1 && heading != null && bonus != null
+                    && expected.equals(jawmsLine) && !lines.contains(bonus)
+                    && Collections.frequency(lines, expected) == 1
+                    ? new OwnedTooltipLines(heading, jawmsLine) : null;
         }
     }
 }

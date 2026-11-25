@@ -33,7 +33,7 @@ final class ManagedTooltip {
     }
 
     Outcome finish(List<String> lines, OwnedTooltipLines owned, IntegrationPolicy policy, boolean sourceMatches,
-                   IntegrationSet set) {
+                   IntegrationSet set, String localizedDefault) {
         boolean authored = policy != null && policy.authoredReplacement();
         DisplaySnapshot authoredOnly = authored ? snapshot : withoutMirror(snapshot, set);
         boolean authorized = sourceMatches && policy != null && policy.canRemoveOriginal();
@@ -41,8 +41,10 @@ final class ManagedTooltip {
         if (authorized && policy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY) {
             outcome = owned != null && owned.remove(lines) ? Outcome.REPLACED : Outcome.SOURCE_UNPROVEN;
         } else if (authorized && state.allSatisfiedPieces().containsKey(set.setId())) {
-            if (hasUsableReplacement(set)) {
-                List<String> rendered = render(snapshot, set);
+            DisplaySnapshot display = localizedDefault != null && !authored
+                    ? withDefaultDescription(set, localizedDefault) : snapshot;
+            if (hasUsableReplacement(display, set)) {
+                List<String> rendered = render(display, set);
                 if (!rendered.isEmpty() && owned != null && owned.remove(lines)) {
                     lines.addAll(rendered);
                     return Outcome.REPLACED;
@@ -92,8 +94,22 @@ final class ManagedTooltip {
         return false;
     }
 
-    private boolean hasUsableReplacement(IntegrationSet set) {
-        for (DisplaySnapshot.BonusDisplay bonus : snapshot.bonuses()) {
+    private DisplaySnapshot withDefaultDescription(IntegrationSet set, String description) {
+        List<DisplaySnapshot.BonusDisplay> bonuses = snapshot.bonuses();
+        for (int index = 0; index < bonuses.size(); index++) {
+            DisplaySnapshot.BonusDisplay bonus = bonuses.get(index);
+            if (bonus.id().equals(set.bonusId()) && bonus.description().equals(set.descriptionKey())) {
+                List<DisplaySnapshot.BonusDisplay> updated = new ArrayList<>(bonuses);
+                updated.set(index, new DisplaySnapshot.BonusDisplay(bonus.id(), description,
+                        bonus.multiSet(), bonus.thresholds()));
+                return new DisplaySnapshot(snapshot.sets(), updated);
+            }
+        }
+        return snapshot;
+    }
+
+    private boolean hasUsableReplacement(DisplaySnapshot display, IntegrationSet set) {
+        for (DisplaySnapshot.BonusDisplay bonus : display.bonuses()) {
             if (bonus.displayedUnder(set.setId()) && bonus.id().equals(set.bonusId())) {
                 String visible = TextFormatting.getTextWithoutFormattingCodes(translator.translate(bonus.description()));
                 return visible != null && !visible.trim().isEmpty();

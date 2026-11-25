@@ -2,7 +2,6 @@ package com.mahghuuuls.setworked.compat.setworks;
 
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
-import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import com.mahghuuuls.setworks.api.definition.BonusDefinition;
 import com.mahghuuuls.setworks.api.definition.SetDefinition;
 import com.mahghuuuls.setworks.api.definition.SetRequirement;
@@ -12,9 +11,9 @@ import com.mahghuuuls.setworks.core.match.PieceAssignment;
 import com.mahghuuuls.setworks.core.match.SlotCandidate;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -81,35 +80,38 @@ class ArmorEquipmentTest {
         assertFalse(assignment.containsKey("feet"));
     }
 
-    @Test
-    void neutralSageUsesOnlyItsFourNativeRegistrations() {
-        String id = "setworked:ebwizardry_sage_neutral";
+    @ParameterizedTest
+    @ValueSource(strings = {"neutral", "fire", "ice", "lightning", "necromancy", "earth", "sorcery", "healing"})
+    void eachSageVariantUsesOnlyItsFourNativeRegistrations(String variant) {
+        String suffix = "neutral".equals(variant) ? "" : "_" + variant;
+        String id = "setworked:ebwizardry_sage_" + variant;
         IntegrationSet sage = IntegrationCatalog.forSet(id);
-        assertSame(WizardrySource.SAGE_NEUTRAL, sage);
+        assertNotNull(sage);
         SetDefinition equipment = SetworksBridge.equipment(sage);
         BonusDefinition mirror = SetworksBridge.mirrorBonus(sage);
-        assertEquals("setworked:ebwizardry_sage_neutral_nonmatching_spells", mirror.id());
+        assertEquals(id + "_nonmatching_spells", mirror.id());
         assertSame(sage, IntegrationCatalog.forBonus(mirror.id()));
         assertEquals(4, mirror.requirementFor(id).effectiveThreshold(equipment));
         assertTrue(mirror.effects().isEmpty());
         assertEquals(1, mirror.conditions().size());
 
-        SlotCandidate helmet = item("head", "ebwizardry:sage_hat");
-        SlotCandidate robe = item("chest", "ebwizardry:sage_robe");
-        SlotCandidate leggings = item("legs", "ebwizardry:sage_leggings");
-        SlotCandidate boots = item("feet", "ebwizardry:sage_boots");
+        SlotCandidate helmet = item("head", "ebwizardry:sage_hat" + suffix);
+        SlotCandidate robe = item("chest", "ebwizardry:sage_robe" + suffix);
+        SlotCandidate leggings = item("legs", "ebwizardry:sage_leggings" + suffix);
+        SlotCandidate boots = item("feet", "ebwizardry:sage_boots" + suffix);
         for (SlotCandidate piece : Arrays.asList(helmet, robe, leggings, boots)) {
             assertSame(sage, IntegrationCatalog.forItem(new ResourceLocation(piece.item().registryName())));
         }
         CompiledSet compiled = new CompiledSet(equipment);
         assertEquals(4, PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings, boots)).size());
         assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings)));
+        String otherSuffix = "neutral".equals(variant) ? "_fire" : "";
         assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings,
-                item("feet", "ebwizardry:sage_boots_fire"))));
+                item("feet", "ebwizardry:sage_boots" + otherSuffix))));
         assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings,
                 item("feet", "ebwizardry:warlock_boots"))));
         assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings,
-                item("mainhand", "ebwizardry:sage_boots"))));
+                item("mainhand", "ebwizardry:sage_boots" + suffix))));
     }
 
     private static SlotCandidate item(String slot, String id) {

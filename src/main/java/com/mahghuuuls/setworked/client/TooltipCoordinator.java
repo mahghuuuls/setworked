@@ -1,15 +1,19 @@
 package com.mahghuuuls.setworked.client;
 
+import com.mahghuuuls.setworked.client.wizardry.JawmsDisplayRules;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.SkipLog;
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.SourcePresentation;
 import com.mahghuuuls.setworks.client.ClientConfig;
 import com.mahghuuuls.setworks.client.ClientStore;
 import com.mahghuuuls.setworks.client.TooltipRenderer;
 import com.mahghuuuls.setworks.network.DisplaySnapshot;
 import com.mahghuuuls.setworks.network.DisplayState;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -58,13 +62,28 @@ public final class TooltipCoordinator {
         RenderRequest request = pending.get();
         pending.remove();
         List<String> lines = event.getToolTip();
-        OwnedTooltipLines owned = SourceCapture.take(event.getItemStack(), lines);
-        IntegrationSet source = IntegrationCatalog.forItem(event.getItemStack().getItem().getRegistryName());
+        ItemStack stack = event.getItemStack();
+        IntegrationSet source = IntegrationCatalog.forItem(stack.getItem().getRegistryName());
+        IntegrationPolicy sourcePolicy = source == null ? null : ClientHooks.policy(source);
         boolean showParent = ClientConfig.showTooltips();
+        boolean usesJawms = sourcePolicy != null && sourcePolicy.presentation() == SourcePresentation.JAWMS_SAGE;
+        JawmsDisplayRules rules = usesJawms ? ClientHooks.jawmsRules() : null;
+        String skipReason = rules == null ? null : rules.skipReason(source, stack, event.getEntityPlayer());
+        boolean providerReady = !usesJawms || (rules != null && skipReason == null);
+        if (skipReason != null && sourcePolicy.canRemoveOriginal()
+                && (showParent || sourcePolicy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY)) {
+            diagnostics.skip(source, skipReason);
+        }
+        String expected = rules != null && providerReady ? rules.expectedSourceLine() : null;
+        String localizedDefault = expected == null ? null
+                : I18n.format("setworked.ebwizardry_sage.jawms", rules.displayPoints());
+        OwnedTooltipLines owned = SourceCapture.take(stack, lines, expected);
         if (showParent && request != null && request.event.get() == event) {
             for (IntegrationSet set : request.sets) {
                 boolean sourceMatches = set == source;
-                finish(request.tooltip, lines, sourceMatches ? owned : null, ClientHooks.policy(set), sourceMatches, set);
+                finish(request.tooltip, lines, sourceMatches ? owned : null,
+                        sourceMatches ? sourcePolicy : ClientHooks.policy(set), sourceMatches && providerReady,
+                        set, sourceMatches ? localizedDefault : null);
             }
             if (request.sets.contains(source)) {
                 return;
@@ -73,10 +92,9 @@ public final class TooltipCoordinator {
         if (source == null) {
             return;
         }
-        IntegrationPolicy policy = ClientHooks.policy(source);
-        if (policy != null && policy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY) {
-            finish(ManagedTooltip.NO_PARENT, lines, owned, policy, true, source);
-        } else if (showParent && policy != null && policy.canRemoveOriginal()
+        if (sourcePolicy != null && sourcePolicy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY) {
+            finish(ManagedTooltip.NO_PARENT, lines, owned, sourcePolicy, providerReady, source, null);
+        } else if (showParent && sourcePolicy != null && sourcePolicy.canRemoveOriginal() && providerReady
                 && ClientStore.get().state().allSatisfiedPieces().containsKey(source.setId())) {
             unavailable(source);
         }
@@ -120,8 +138,8 @@ public final class TooltipCoordinator {
     }
 
     private void finish(ManagedTooltip tooltip, List<String> lines, OwnedTooltipLines owned, IntegrationPolicy policy,
-                        boolean sourceMatches, IntegrationSet set) {
-        switch (tooltip.finish(lines, owned, policy, sourceMatches, set)) {
+                        boolean sourceMatches, IntegrationSet set, String localizedDefault) {
+        switch (tooltip.finish(lines, owned, policy, sourceMatches, set, localizedDefault)) {
             case REPLACEMENT_UNAVAILABLE:
                 unavailable(set);
                 break;

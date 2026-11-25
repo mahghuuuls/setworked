@@ -49,6 +49,9 @@ class SourceImportTest {
         if (name.startsWith("drzhark.mocreatures.")) {
             return path.startsWith("integration/mocreatures/") || path.equals("mixin/client/MoCreaturesTooltipMixin.java");
         }
+        if (name.startsWith("com.mahghuuuls.jawms.")) {
+            return path.startsWith("client/wizardry/") || path.startsWith("integration/wizardry/");
+        }
         if (name.startsWith("net.minecraft.client.") || name.startsWith("net.minecraftforge.client.")
                 || name.startsWith("com.mahghuuuls.setworks.client.")
                 || name.startsWith("com.mahghuuuls.setworked.client.")

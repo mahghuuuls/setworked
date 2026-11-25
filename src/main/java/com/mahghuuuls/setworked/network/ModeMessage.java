@@ -5,6 +5,7 @@ import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.SourcePresentation;
 import io.netty.buffer.ByteBuf;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
@@ -16,11 +17,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class ModeMessage implements IMessage {
-    private static final int PROTOCOL = 3;
-    private static final int SOURCE_READY = 1;
+    private static final int PROTOCOL = 4;
+    private static final int STOCK_SOURCE = 1;
     private static final int EQUIPMENT_VERIFIED = 2;
     private static final int AUTHORED_REPLACEMENT = 4;
-    private static final int FLAGS = SOURCE_READY | EQUIPMENT_VERIFIED | AUTHORED_REPLACEMENT;
+    private static final int JAWMS_SAGE_SOURCE = 8;
+    private static final int FLAGS = STOCK_SOURCE | EQUIPMENT_VERIFIED | AUTHORED_REPLACEMENT | JAWMS_SAGE_SOURCE;
     private static final int MAX_ID_LENGTH = 96;
 
     private Map<String, IntegrationPolicy> policies = Collections.emptyMap();
@@ -63,13 +65,23 @@ public final class ModeMessage implements IMessage {
                 buffer.skipBytes(length);
                 int modeIndex = buffer.readUnsignedByte();
                 int flags = buffer.readUnsignedByte();
-                if (IntegrationCatalog.forSet(id) == null || decoded.containsKey(id) || modeIndex >= IntegrationMode.values().length
+                IntegrationSet set = IntegrationCatalog.forSet(id);
+                boolean stock = (flags & STOCK_SOURCE) != 0;
+                boolean jawms = (flags & JAWMS_SAGE_SOURCE) != 0;
+                if (set == null || decoded.containsKey(id) || modeIndex >= IntegrationMode.values().length
                         || (flags & ~FLAGS) != 0
+                        || (jawms && (stock || !SourcePresentation.JAWMS_SAGE.appliesTo(set)))
                         || (modeIndex == IntegrationMode.DISABLED.ordinal() && (flags & EQUIPMENT_VERIFIED) != 0)) {
                     return;
                 }
-                decoded.put(id, new IntegrationPolicy(IntegrationMode.values()[modeIndex],
-                        (flags & SOURCE_READY) != 0, (flags & EQUIPMENT_VERIFIED) != 0,
+                SourcePresentation presentation = SourcePresentation.UNAVAILABLE;
+                if (stock) {
+                    presentation = SourcePresentation.STOCK;
+                } else if (jawms) {
+                    presentation = SourcePresentation.JAWMS_SAGE;
+                }
+                decoded.put(id, new IntegrationPolicy(IntegrationMode.values()[modeIndex], presentation,
+                        (flags & EQUIPMENT_VERIFIED) != 0,
                         (flags & AUTHORED_REPLACEMENT) != 0));
             }
             if (!buffer.isReadable()) {
@@ -92,9 +104,20 @@ public final class ModeMessage implements IMessage {
             buffer.writeByte(id.length);
             buffer.writeBytes(id);
             buffer.writeByte(policy.mode().ordinal());
-            buffer.writeByte((policy.sourceReady() ? SOURCE_READY : 0)
+            buffer.writeByte(presentationFlag(policy.presentation())
                     | (policy.equipmentVerified() ? EQUIPMENT_VERIFIED : 0)
                     | (policy.authoredReplacement() ? AUTHORED_REPLACEMENT : 0));
+        }
+    }
+
+    private static int presentationFlag(SourcePresentation presentation) {
+        switch (presentation) {
+            case STOCK:
+                return STOCK_SOURCE;
+            case JAWMS_SAGE:
+                return JAWMS_SAGE_SOURCE;
+            default:
+                return 0;
         }
     }
 

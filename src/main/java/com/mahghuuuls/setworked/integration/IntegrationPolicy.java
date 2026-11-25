@@ -2,14 +2,14 @@ package com.mahghuuuls.setworked.integration;
 
 public final class IntegrationPolicy {
     private final IntegrationMode mode;
-    private final boolean sourceReady;
+    private final SourcePresentation presentation;
     private final boolean equipmentVerified;
     private final boolean authoredReplacement;
 
-    public IntegrationPolicy(IntegrationMode mode, boolean sourceReady, boolean equipmentVerified,
+    public IntegrationPolicy(IntegrationMode mode, SourcePresentation presentation, boolean equipmentVerified,
                              boolean authoredReplacement) {
         this.mode = mode;
-        this.sourceReady = sourceReady;
+        this.presentation = presentation;
         this.equipmentVerified = equipmentVerified;
         this.authoredReplacement = authoredReplacement;
     }
@@ -19,11 +19,11 @@ public final class IntegrationPolicy {
     }
 
     public boolean canRemoveOriginal() {
-        return mode != IntegrationMode.DISABLED && sourceReady && equipmentVerified;
+        return mode != IntegrationMode.DISABLED && presentation != SourcePresentation.UNAVAILABLE && equipmentVerified;
     }
 
-    public boolean sourceReady() {
-        return sourceReady;
+    public SourcePresentation presentation() {
+        return presentation;
     }
 
     public boolean equipmentVerified() {

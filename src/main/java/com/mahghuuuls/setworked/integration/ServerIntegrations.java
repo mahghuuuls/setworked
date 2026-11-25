@@ -18,7 +18,7 @@ import java.util.function.Function;
 public final class ServerIntegrations {
     private final SkipLog diagnostics = new SkipLog();
     private final Map<IntegrationSet, IntegrationMode> configured = new HashMap<>();
-    private final Set<IntegrationSet> readySources = new HashSet<>();
+    private final Map<IntegrationSet, SourcePresentation> readySources = new HashMap<>();
     private final Set<IntegrationSet> registered = new HashSet<>();
 
     public ServerIntegrations(File file) {
@@ -39,7 +39,7 @@ public final class ServerIntegrations {
     public void register(boolean bridgeReady) {
         Map<String, Function<IntegrationSet, SourceReadiness>> sources = new HashMap<>();
         sources.put(ScorpionSet.SOURCE, MoCreaturesSource.open()::readiness);
-        sources.put(WizardrySource.SOURCE, WizardrySource::readiness);
+        sources.put(WizardrySource.SOURCE, WizardrySource.open()::readiness);
         for (IntegrationSet set : IntegrationCatalog.ALL) {
             IntegrationMode mode = configured.get(set);
             SourceReadiness source = sources.get(set.source()).apply(set);
@@ -59,12 +59,12 @@ public final class ServerIntegrations {
                 continue;
             }
 
-            if (source == SourceReadiness.READY) {
-                readySources.add(set);
+            if (source.presentation() != SourcePresentation.UNAVAILABLE) {
+                readySources.put(set, source.presentation());
             } else {
                 diagnostics.skip(set, source.reason());
             }
-            boolean mirror = mode == IntegrationMode.INTEGRATED && readySources.contains(set);
+            boolean mirror = mode == IntegrationMode.INTEGRATED && readySources.containsKey(set);
             RegistrationResult result = SetworksBridge.register(set, mirror);
             if (result.isOk()) {
                 registered.add(set);
@@ -83,7 +83,8 @@ public final class ServerIntegrations {
             }
             IntegrationMode mode = registered.contains(set) ? configured.get(set) : IntegrationMode.DISABLED;
             boolean authored = bridgeReady && SetworksBridge.isAuthoredReplacement(set);
-            policies.put(set.setId(), new IntegrationPolicy(mode, readySources.contains(set), verified, authored));
+            policies.put(set.setId(), new IntegrationPolicy(mode,
+                    readySources.getOrDefault(set, SourcePresentation.UNAVAILABLE), verified, authored));
         }
         return new ModeMessage(policies);
     }

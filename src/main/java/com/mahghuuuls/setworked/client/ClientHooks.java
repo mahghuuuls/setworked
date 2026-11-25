@@ -1,6 +1,8 @@
 package com.mahghuuuls.setworked.client;
 
 import com.mahghuuuls.setworked.SideHooks;
+import com.mahghuuuls.setworked.client.wizardry.JawmsDisplayRules;
+import com.mahghuuuls.setworked.client.wizardry.JawmsRulesPacket;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.network.ModeMessage;
@@ -12,6 +14,7 @@ import net.minecraft.network.NetworkManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
+import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import org.apache.logging.log4j.LogManager;
 
 public final class ClientHooks extends SideHooks {
@@ -48,6 +51,24 @@ public final class ClientHooks extends SideHooks {
 
     static IntegrationPolicy policy(IntegrationSet set) {
         return SESSION.policyFor(currentTransport(Minecraft.getMinecraft()), set);
+    }
+
+    public static void receiveJawmsRules(INetHandler connection, IMessage message) {
+        if (!(connection instanceof NetHandlerPlayClient)) {
+            return;
+        }
+        NetworkManager sender = ((NetHandlerPlayClient) connection).getNetworkManager();
+        Minecraft minecraft = Minecraft.getMinecraft();
+        minecraft.addScheduledTask(() -> {
+            NetworkManager current = currentTransport(minecraft);
+            if (current == sender) {
+                SESSION.acceptJawms(current, sender, JawmsRulesPacket.read(message));
+            }
+        });
+    }
+
+    static JawmsDisplayRules jawmsRules() {
+        return SESSION.jawmsRules(currentTransport(Minecraft.getMinecraft()), JawmsRulesPacket::matchesEffectiveRevision);
     }
 
     @SubscribeEvent

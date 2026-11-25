@@ -1,6 +1,7 @@
 package com.mahghuuuls.setworked.mixin;
 
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.wizardry.JawmsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
@@ -40,6 +41,9 @@ public final class TooltipMixins implements ILateMixinLoader {
             }
             if (sourceSupported(WizardrySource.ARMOR_CLASS, 5)) {
                 configs.add("mixins.setworked.wizardry.json");
+                if (jawmsSupported()) {
+                    configs.add("mixins.setworked.jawms.json");
+                }
             }
         }
         return configs;
@@ -54,6 +58,19 @@ public final class TooltipMixins implements ILateMixinLoader {
     private static boolean sourceSupported(String owner, int appends) {
         return hasCallShape(owner, "func_77624_a", "addInformation", SOURCE_TOOLTIP,
                 Opcodes.INVOKEINTERFACE, "java/util/List", "add", "(Ljava/lang/Object;)Z", appends);
+    }
+
+    private static boolean jawmsSupported() {
+        String message = "Lnet/minecraftforge/fml/common/network/simpleimpl/IMessage;";
+        String context = "Lnet/minecraftforge/fml/common/network/simpleimpl/MessageContext;";
+        String typed = "L" + JawmsSource.RULES_MESSAGE.replace('.', '/') + ";";
+        return hasCallShape(JawmsSource.RULES_HANDLER, "onMessage", null, "(" + message + context + ")" + message,
+                Opcodes.INVOKEVIRTUAL, JawmsSource.RULES_HANDLER.replace('.', '/'), "onMessage",
+                "(" + typed + context + ")" + message, 1)
+                && hasCallShape(JawmsSource.TOOLTIP_HANDLER, "tooltip", null,
+                "(Lnet/minecraftforge/event/entity/player/ItemTooltipEvent;)V", Opcodes.INVOKESTATIC,
+                JawmsSource.TOOLTIP_HANDLER.replace('.', '/'), "insertAfter",
+                "(Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V", 1);
     }
 
     private static boolean hasCallShape(String owner, String methodName, String alternateName, String descriptor,

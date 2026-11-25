@@ -10,8 +10,15 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 | Dark | `setworked:mocreatures_scorpion_dark` | `setworked:mocreatures_scorpion_dark_night_vision` |
 | Undead | `setworked:mocreatures_scorpion_undead` | `setworked:mocreatures_scorpion_undead_strength` |
 | Neutral Sage Armor | `setworked:ebwizardry_sage_neutral` | `setworked:ebwizardry_sage_neutral_nonmatching_spells` |
+| Fire Sage Armor | `setworked:ebwizardry_sage_fire` | `setworked:ebwizardry_sage_fire_nonmatching_spells` |
+| Ice Sage Armor | `setworked:ebwizardry_sage_ice` | `setworked:ebwizardry_sage_ice_nonmatching_spells` |
+| Lightning Sage Armor | `setworked:ebwizardry_sage_lightning` | `setworked:ebwizardry_sage_lightning_nonmatching_spells` |
+| Necromancy Sage Armor | `setworked:ebwizardry_sage_necromancy` | `setworked:ebwizardry_sage_necromancy_nonmatching_spells` |
+| Earth Sage Armor | `setworked:ebwizardry_sage_earth` | `setworked:ebwizardry_sage_earth_nonmatching_spells` |
+| Sorcery Sage Armor | `setworked:ebwizardry_sage_sorcery` | `setworked:ebwizardry_sage_sorcery_nonmatching_spells` |
+| Healing Sage Armor | `setworked:ebwizardry_sage_healing` | `setworked:ebwizardry_sage_healing_nonmatching_spells` |
 
-The stock Neutral Sage entry applies to the qualified Electroblob's Wizardry 4.3.19 release without JAWMS or Ancient Spellcraft. The script files below use the Fire Scorpion entries.
+The Sage entries share these IDs across the qualified stock Electroblob's Wizardry 4.3.19 release and its JAWMS 1.5.0 profile. A Sage mirror normally explains the stock mana discount or the current JAWMS efficiency points. A script that edits the mirror description supplies its own text. The examples below use the Fire Scorpion entries.
 
 ## Change a mirrored description
 

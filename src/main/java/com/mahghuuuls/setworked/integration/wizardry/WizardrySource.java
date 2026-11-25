@@ -14,6 +14,11 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public final class WizardrySource {
     public static final String SOURCE = "ebwizardry";
@@ -21,14 +26,32 @@ public final class WizardrySource {
     public static final int STOCK_SAGE_DISCOUNT_PERCENT = 20;
     private static final HashCode QUALIFIED_ARTIFACT = HashCode.fromString(
             "8a7f94dbccac622febff5111f3b3c2ba439e1d2b2c743f2a5c31fdfcd92d241c");
-    public static final IntegrationSet SAGE_NEUTRAL = new IntegrationSet(SOURCE,
-            "setworked:ebwizardry_sage_neutral", "setworked:ebwizardry_sage_neutral_nonmatching_spells",
-            "setworked.ebwizardry_sage_neutral.cost", "sage_hat", "sage_robe", "sage_leggings", "sage_boots");
+    public static final IntegrationSet SAGE_NEUTRAL = sage("neutral", "");
+    public static final List<IntegrationSet> SAGE_SETS;
+    private static final Map<IntegrationSet, String> SAGE_ELEMENTS = new LinkedHashMap<>();
 
-    private WizardrySource() {
+    static {
+        SAGE_ELEMENTS.put(SAGE_NEUTRAL, null);
+        for (String element : new String[]{"fire", "ice", "lightning", "necromancy", "earth", "sorcery", "healing"}) {
+            SAGE_ELEMENTS.put(sage(element, "_" + element), element);
+        }
+        SAGE_SETS = Collections.unmodifiableList(new ArrayList<>(SAGE_ELEMENTS.keySet()));
     }
 
-    public static SourceReadiness readiness(IntegrationSet set) {
+    private final SourceReadiness artifact;
+    private final SourceReadiness provider;
+
+    private WizardrySource(SourceReadiness artifact, SourceReadiness provider) {
+        this.artifact = artifact;
+        this.provider = provider;
+    }
+
+    public static WizardrySource open() {
+        SourceReadiness artifact = verifyArtifact();
+        return new WizardrySource(artifact, artifact == SourceReadiness.READY ? provider() : artifact);
+    }
+
+    private static SourceReadiness verifyArtifact() {
         ModContainer mod = Loader.instance().getIndexedModList().get(SOURCE);
         if (mod == null) {
             return SourceReadiness.ABSENT;
@@ -43,22 +66,37 @@ public final class WizardrySource {
         } catch (IOException | SecurityException failure) {
             return SourceReadiness.unavailable(false, "the Wizardry JAR could not be verified");
         }
+        return SourceReadiness.READY;
+    }
+
+    public SourceReadiness readiness(IntegrationSet set) {
+        if (artifact != SourceReadiness.READY) {
+            return artifact;
+        }
         try {
             for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
-                if (slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR && !isNeutralSage(set, slot)) {
-                    return SourceReadiness.unavailable(false, "the expected neutral Sage armor could not be verified");
+                if (slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR && !isExpectedSage(set, slot)) {
+                    return SourceReadiness.unavailable(false, "the expected Sage armor could not be verified");
                 }
             }
         } catch (ReflectiveOperationException | LinkageError | SecurityException failure) {
-            return SourceReadiness.unavailable(false, "the neutral Sage armor properties could not be read");
+            return SourceReadiness.unavailable(false, "the Sage armor properties could not be read");
         }
-        if (Loader.isModLoaded("jawms") || Loader.isModLoaded("ancientspellcraft")) {
-            return SourceReadiness.unavailable(true, "the installed Wizardry addon combination is not qualified for Sage");
+        return provider;
+    }
+
+    private static SourceReadiness provider() {
+        if (Loader.isModLoaded("ancientspellcraft")) {
+            return SourceReadiness.unavailable(true, "the installed Ancient Spellcraft combination is not qualified for Sage");
+        }
+        if (Loader.isModLoaded(JawmsSource.MOD_ID)) {
+            return JawmsSource.isQualified() ? SourceReadiness.JAWMS_SAGE
+                    : SourceReadiness.unavailable(true, "the installed JAWMS artifact is not qualified for Sage");
         }
         return SourceReadiness.READY;
     }
 
-    private static boolean isNeutralSage(IntegrationSet set, EntityEquipmentSlot slot)
+    private static boolean isExpectedSage(IntegrationSet set, EntityEquipmentSlot slot)
             throws ReflectiveOperationException {
         Item item = ForgeRegistries.ITEMS.getValue(set.item(slot));
         if (!(item instanceof ItemArmor) || ((ItemArmor) item).armorType != slot
@@ -68,7 +106,16 @@ public final class WizardrySource {
         Class<?> armor = item.getClass();
         Field armorClass = armor.getField("armourClass");
         Object value = armorClass.get(item);
+        Object element = armor.getField("element").get(item);
+        String expected = SAGE_ELEMENTS.get(set);
         return value instanceof Enum<?> && "SAGE".equals(((Enum<?>) value).name())
-                && armor.getField("element").get(item) == null;
+                && (expected == null ? element == null
+                        : element instanceof Enum<?> && expected.equalsIgnoreCase(((Enum<?>) element).name()));
+    }
+
+    private static IntegrationSet sage(String variant, String suffix) {
+        String id = "setworked:ebwizardry_sage_" + variant;
+        return new IntegrationSet(SOURCE, id, id + "_nonmatching_spells", "setworked.ebwizardry_sage.cost",
+                "sage_hat" + suffix, "sage_robe" + suffix, "sage_leggings" + suffix, "sage_boots" + suffix);
     }
 }
