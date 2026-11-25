@@ -121,9 +121,6 @@ public final class TooltipCoordinator {
     private void finish(ManagedTooltip tooltip, List<String> lines, OwnedTooltipLines owned, IntegrationPolicy policy,
                         boolean sourceMatches, ScorpionSet set) {
         switch (tooltip.finish(lines, owned, policy, sourceMatches, set)) {
-            case REPLACED:
-                diagnostics.recovered(set);
-                break;
             case REPLACEMENT_UNAVAILABLE:
                 unavailable(set);
                 break;

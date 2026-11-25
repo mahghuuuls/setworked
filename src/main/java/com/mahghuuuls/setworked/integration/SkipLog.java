@@ -5,23 +5,21 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public final class SkipLog {
     private static final Logger LOGGER = LogManager.getLogger("Setworked");
-    private final Map<ScorpionSet, String> reasons = new HashMap<>();
+    private final Map<ScorpionSet, Set<String>> reported = new HashMap<>();
 
     public void skip(ScorpionSet set, String reason) {
-        if (!reason.equals(reasons.put(set, reason))) {
+        if (reported.computeIfAbsent(set, ignored -> new HashSet<>()).add(reason)) {
             LOGGER.warn("Skipped {} integration {}: {}", ScorpionSet.SOURCE, set.setId(), reason);
         }
     }
 
-    public void recovered(ScorpionSet set) {
-        reasons.remove(set);
-    }
-
     public void clear() {
-        reasons.clear();
+        reported.clear();
     }
 }
