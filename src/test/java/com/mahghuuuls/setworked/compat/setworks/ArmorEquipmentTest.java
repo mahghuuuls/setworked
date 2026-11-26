@@ -279,7 +279,8 @@ class ArmorEquipmentTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"spider,bull,climb_and_jump", "bull,spider,sprint_speed"})
+    @CsvSource({"spider,bull,climb_and_jump", "bull,spider,sprint_speed",
+            "slime,turtle,healing_slime", "turtle,slime,periodic_heal"})
     void cqrArmorMatchesOnlyFourPiecesFromOneFamily(String family, String other, String mirror) {
         String setId = "setworked:cqrepoured_" + family;
         IntegrationSet set = IntegrationCatalog.forSet(setId);

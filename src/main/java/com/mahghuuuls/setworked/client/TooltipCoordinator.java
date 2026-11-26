@@ -130,8 +130,7 @@ public final class TooltipCoordinator {
     private static boolean manages(DisplaySnapshot snapshot, IntegrationSet set) {
         IntegrationPolicy policy = ClientHooks.policy(set);
         return set.additiveHover() || policy == null || policy.mode() != IntegrationMode.DISABLED
-                || (!policy.authoredReplacement()
-                && ManagedTooltip.hasMirror(snapshot, set, Collections.singletonList(set.setId())));
+                || (!policy.authoredReplacement() && ManagedTooltip.hasMirror(snapshot, set));
     }
 
     private static DisplaySnapshot withoutUnmanagedMirrors(DisplaySnapshot snapshot, List<String> setIds) {

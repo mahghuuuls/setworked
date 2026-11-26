@@ -1,6 +1,7 @@
 package com.mahghuuuls.setworked.client;
 
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.cqr.CqrSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
@@ -177,6 +178,62 @@ class ManagedTooltipTest {
                 tooltip.finish(lines, owned, current, true, warlock, hostDescription));
         assertEquals(Arrays.asList(WITNESS, "", "§6Neutral Warlock Armor (4/4)",
                 "§a(4) " + hostDescription), lines);
+    }
+
+    @Test
+    void sourceGroupReplacesOnlyWhenAllNativeMirrorsCanBeRendered() {
+        IntegrationSet turtle = CqrSource.TURTLE;
+        DisplaySnapshot.SetDisplay set = new DisplaySnapshot.SetDisplay(turtle.setId(), "Tortoiseshell",
+                ThresholdMode.CUMULATIVE, Collections.emptyList());
+        DisplayState state = new DisplayState(Collections.singletonMap(turtle.setId(), Collections.emptyList()),
+                Collections.emptySet());
+        List<String> ids = new ArrayList<>(turtle.mirrors().keySet());
+        DisplaySnapshot.BonusDisplay periodic = new DisplaySnapshot.BonusDisplay(ids.get(0), "Periodic healing",
+                false, Collections.singletonMap(turtle.setId(), 4));
+        DisplaySnapshot.BonusDisplay emergency = new DisplaySnapshot.BonusDisplay(ids.get(1), "Emergency recovery",
+                false, Collections.singletonMap(turtle.setId(), 4));
+        DisplaySnapshot.BonusDisplay blank = new DisplaySnapshot.BonusDisplay(ids.get(1), "\u00a7c ",
+                false, Collections.singletonMap(turtle.setId(), 4));
+        String source = new String("Mixed native lore");
+        OwnedTooltipLines owned = OwnedTooltipLines.withResidual(source, "Independent protection");
+        for (List<DisplaySnapshot.BonusDisplay> missing : Arrays.asList(Collections.singletonList(periodic),
+                Collections.singletonList(emergency), Arrays.asList(periodic, blank))) {
+            ManagedTooltip tooltip = new ManagedTooltip(new DisplaySnapshot(Collections.singletonList(set), missing),
+                    state, false, TooltipRenderer.RAW);
+            List<String> lines = new ArrayList<>(Arrays.asList(source, WITNESS));
+            assertEquals(ManagedTooltip.Outcome.REPLACEMENT_UNAVAILABLE,
+                    tooltip.finish(lines, owned, INTEGRATED, true, turtle, null));
+            assertEquals(Arrays.asList(source, WITNESS), lines);
+        }
+        ManagedTooltip tooltip = new ManagedTooltip(
+                new DisplaySnapshot(Collections.singletonList(set), Arrays.asList(periodic, emergency)),
+                state, false, TooltipRenderer.RAW);
+        List<String> lines = new ArrayList<>(Arrays.asList(source, WITNESS));
+        assertEquals(ManagedTooltip.Outcome.REPLACED, tooltip.finish(lines, owned, INTEGRATED, true, turtle, null));
+        assertEquals(Arrays.asList("Independent protection", WITNESS, "", "\u00a76Tortoiseshell (0/0)",
+                "\u00a77(4) Periodic healing", "\u00a77(4) Emergency recovery"), lines);
+    }
+
+    @Test
+    void preservesAuthoredMemberWithoutLeakingItsDefaultSiblingWhenOwnershipFails() {
+        IntegrationSet turtle = CqrSource.TURTLE;
+        DisplaySnapshot.SetDisplay set = new DisplaySnapshot.SetDisplay(turtle.setId(), "Tortoiseshell",
+                ThresholdMode.CUMULATIVE, Collections.emptyList());
+        DisplayState state = new DisplayState(Collections.singletonMap(turtle.setId(), Collections.emptyList()),
+                Collections.emptySet());
+        List<String> ids = new ArrayList<>(turtle.mirrors().keySet());
+        DisplaySnapshot.BonusDisplay periodic = new DisplaySnapshot.BonusDisplay(ids.get(0), "Periodic healing",
+                false, Collections.singletonMap(turtle.setId(), 4));
+        DisplaySnapshot.BonusDisplay authored = new DisplaySnapshot.BonusDisplay(ids.get(1), "Pack recovery",
+                false, Collections.singletonMap(turtle.setId(), 4));
+        IntegrationPolicy policy = new IntegrationPolicy(IntegrationMode.INTEGRATED,
+                SourcePresentation.STOCK, true, 2, 0);
+        ManagedTooltip tooltip = new ManagedTooltip(new DisplaySnapshot(Collections.singletonList(set),
+                Arrays.asList(periodic, authored)), state, false, TooltipRenderer.RAW);
+        List<String> lines = new ArrayList<>(Collections.singletonList("Altered native lore"));
+        assertEquals(ManagedTooltip.Outcome.SOURCE_UNPROVEN, tooltip.finish(lines, null, policy, true, turtle, null));
+        assertEquals(Arrays.asList("Altered native lore", "", "\u00a76Tortoiseshell (0/0)",
+                "\u00a77(4) Pack recovery"), lines);
     }
 
     private ManagedTooltip tooltip(DisplayState state, DisplaySnapshot.BonusDisplay... bonuses) {

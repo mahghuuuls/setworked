@@ -27,6 +27,8 @@ public final class IntegrationCatalog {
         sets.add(AetherSource.GRAVITITE);
         sets.add(CqrSource.SPIDER);
         sets.add(CqrSource.BULL);
+        sets.add(CqrSource.SLIME);
+        sets.add(CqrSource.TURTLE);
         ALL = Collections.unmodifiableList(sets);
 
         for (IntegrationSet set : ALL) {

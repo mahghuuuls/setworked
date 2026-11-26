@@ -52,7 +52,8 @@ public final class TooltipMixins implements ILateMixinLoader {
                     configs.add("mixins.setworked.jawms.json");
                 }
             }
-            if (sourceSupported(CqrSource.SPIDER_ARMOR, 2) && sourceSupported(CqrSource.BULL_ARMOR, 2)) {
+            if (sourceSupported(CqrSource.SPIDER_ARMOR, 2) && sourceSupported(CqrSource.BULL_ARMOR, 2)
+                    && sourceSupported(CqrSource.SLIME_ARMOR, 2) && sourceSupported(CqrSource.TURTLE_ARMOR, 3)) {
                 configs.add("mixins.setworked.cqr.json");
             }
             if (jewels

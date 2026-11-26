@@ -28,6 +28,8 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 | Jewels of Power | `setworked:ancientspellcraft_jewels_of_power` | `setworked:ancientspellcraft_jewels_of_power_potency` |
 | Spider Armor | `setworked:cqrepoured_spider` | `setworked:cqrepoured_spider_climb_and_jump` |
 | Bull Armor | `setworked:cqrepoured_bull` | `setworked:cqrepoured_bull_sprint_speed` |
+| Slime Armor | `setworked:cqrepoured_slime` | `setworked:cqrepoured_slime_healing_slime` |
+| Tortoiseshell Armor | `setworked:cqrepoured_turtle` | `setworked:cqrepoured_turtle_periodic_heal`, `setworked:cqrepoured_turtle_emergency_recovery` |
 | Gravitite Armor | `setworked:aether_legacy_gravitite` | `setworked:aether_legacy_gravitite_jump`, `setworked:aether_legacy_gravitite_fall_immunity` |
 
 Sage uses the same IDs for the stock mana discount and the JAWMS 1.5.0 efficiency points. Warlock uses the same IDs for the stock movement bonus and the Ancient Spellcraft 1.8.3 potency override. A script that edits a mirror description supplies its own text. The examples below use the Fire Scorpion entries.
