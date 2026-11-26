@@ -25,6 +25,14 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 | Earth Warlock Armor | `setworked:ebwizardry_warlock_earth` | `setworked:ebwizardry_warlock_earth_full_set` |
 | Sorcery Warlock Armor | `setworked:ebwizardry_warlock_sorcery` | `setworked:ebwizardry_warlock_sorcery_full_set` |
 | Healing Warlock Armor | `setworked:ebwizardry_warlock_healing` | `setworked:ebwizardry_warlock_healing_full_set` |
+| Neutral Battlemage Armor | `setworked:ebwizardry_battlemage_neutral` | `setworked:ebwizardry_battlemage_neutral_ward` |
+| Fire Battlemage Armor | `setworked:ebwizardry_battlemage_fire` | `setworked:ebwizardry_battlemage_fire_ward` |
+| Ice Battlemage Armor | `setworked:ebwizardry_battlemage_ice` | `setworked:ebwizardry_battlemage_ice_ward` |
+| Lightning Battlemage Armor | `setworked:ebwizardry_battlemage_lightning` | `setworked:ebwizardry_battlemage_lightning_ward` |
+| Necromancy Battlemage Armor | `setworked:ebwizardry_battlemage_necromancy` | `setworked:ebwizardry_battlemage_necromancy_ward` |
+| Earth Battlemage Armor | `setworked:ebwizardry_battlemage_earth` | `setworked:ebwizardry_battlemage_earth_ward` |
+| Sorcery Battlemage Armor | `setworked:ebwizardry_battlemage_sorcery` | `setworked:ebwizardry_battlemage_sorcery_ward` |
+| Healing Battlemage Armor | `setworked:ebwizardry_battlemage_healing` | `setworked:ebwizardry_battlemage_healing_ward` |
 | Jewels of Power | `setworked:ancientspellcraft_jewels_of_power` | `setworked:ancientspellcraft_jewels_of_power_potency` |
 | Spider Armor | `setworked:cqrepoured_spider` | `setworked:cqrepoured_spider_climb_and_jump` |
 | Bull Armor | `setworked:cqrepoured_bull` | `setworked:cqrepoured_bull_sprint_speed` |

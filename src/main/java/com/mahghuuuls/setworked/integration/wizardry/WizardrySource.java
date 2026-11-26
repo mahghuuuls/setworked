@@ -29,33 +29,39 @@ public final class WizardrySource {
             "8a7f94dbccac622febff5111f3b3c2ba439e1d2b2c743f2a5c31fdfcd92d241c");
     private static final Map<IntegrationSet, String> ELEMENTS = new HashMap<>();
     public static final List<IntegrationSet> SAGE_SETS =
-            armorFamily("sage", "hat", "_nonmatching_spells", "setworked.ebwizardry_sage.cost");
+            armorFamily("sage", "hat", "robe", "_nonmatching_spells", "setworked.ebwizardry_sage.cost");
     public static final List<IntegrationSet> WARLOCK_SETS =
-            armorFamily("warlock", "hood", "_full_set", "setworked.ebwizardry_warlock.speed");
+            armorFamily("warlock", "hood", "robe", "_full_set", "setworked.ebwizardry_warlock.speed");
+    public static final List<IntegrationSet> BATTLEMAGE_SETS =
+            armorFamily("battlemage", "helmet", "chestplate", "_ward", "setworked.ebwizardry_battlemage.ward");
     public static final IntegrationSet SAGE_NEUTRAL = SAGE_SETS.get(0);
     public static final IntegrationSet WARLOCK_NEUTRAL = WARLOCK_SETS.get(0);
 
     private final SourceReadiness artifact;
     private final SourceReadiness sageProvider;
     private final SourceReadiness warlockProvider;
+    private final SourceReadiness battlemageProvider;
 
-    private WizardrySource(SourceReadiness artifact, SourceReadiness sageProvider, SourceReadiness warlockProvider) {
+    private WizardrySource(SourceReadiness artifact, SourceReadiness sageProvider, SourceReadiness warlockProvider,
+                           SourceReadiness battlemageProvider) {
         this.artifact = artifact;
         this.sageProvider = sageProvider;
         this.warlockProvider = warlockProvider;
+        this.battlemageProvider = battlemageProvider;
     }
 
     public static WizardrySource open() {
         SourceReadiness artifact = verifyArtifact();
         if (artifact != SourceReadiness.READY) {
-            return new WizardrySource(artifact, artifact, artifact);
+            return new WizardrySource(artifact, artifact, artifact, artifact);
         }
         boolean jawmsLoaded = Loader.isModLoaded(JawmsSource.MOD_ID);
         boolean jawmsQualified = jawmsLoaded && JawmsSource.isQualified();
         SourceReadiness warlock = jawmsLoaded && !jawmsQualified
                 ? SourceReadiness.unavailable(true, "the installed JAWMS artifact is not qualified for Warlock")
                 : AncientSpellcraftSource.warlockProfile();
-        return new WizardrySource(artifact, sageProvider(jawmsLoaded, jawmsQualified), warlock);
+        return new WizardrySource(artifact, sageProvider(jawmsLoaded, jawmsQualified), warlock,
+                battlemageProvider(jawmsLoaded, jawmsQualified));
     }
 
     static SourceReadiness verifyArtifact() {
@@ -81,7 +87,8 @@ public final class WizardrySource {
             return artifact;
         }
         boolean warlock = WARLOCK_SETS.contains(set);
-        String armorClass = warlock ? "WARLOCK" : "SAGE";
+        boolean battlemage = BATTLEMAGE_SETS.contains(set);
+        String armorClass = battlemage ? "BATTLEMAGE" : warlock ? "WARLOCK" : "SAGE";
         try {
             for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
                 if (slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR && !isExpectedArmor(set, slot, armorClass)) {
@@ -91,7 +98,22 @@ public final class WizardrySource {
         } catch (ReflectiveOperationException | LinkageError | SecurityException failure) {
             return SourceReadiness.unavailable(false, "the Wizardry armor properties could not be read");
         }
-        return warlock ? warlockProvider : sageProvider;
+        return battlemage ? battlemageProvider : warlock ? warlockProvider : sageProvider;
+    }
+
+    private static SourceReadiness battlemageProvider(boolean jawmsLoaded, boolean jawmsQualified) {
+        if (jawmsLoaded && !jawmsQualified) {
+            return SourceReadiness.unavailable(true, "the installed JAWMS artifact is not qualified for Battlemage Ward");
+        }
+        ModContainer ancient = Loader.instance().getIndexedModList().get(AncientSpellcraftSource.MOD_ID);
+        try {
+            if (ancient == null || AncientSpellcraftSource.matchesArtifact(ancient)) {
+                return SourceReadiness.READY;
+            }
+        } catch (IOException | SecurityException failure) {
+            return SourceReadiness.unavailable(true, "the Ancient Spellcraft artifact could not be verified for Battlemage Ward");
+        }
+        return SourceReadiness.unavailable(true, "the installed Ancient Spellcraft artifact is not qualified for Battlemage Ward");
     }
 
     private static SourceReadiness sageProvider(boolean jawmsLoaded, boolean jawmsQualified) {
@@ -122,14 +144,15 @@ public final class WizardrySource {
                         : element instanceof Enum<?> && expected.equalsIgnoreCase(((Enum<?>) element).name()));
     }
 
-    private static List<IntegrationSet> armorFamily(String family, String head, String bonusSuffix, String key) {
+    private static List<IntegrationSet> armorFamily(String family, String head, String chest,
+                                                     String bonusSuffix, String key) {
         List<IntegrationSet> sets = new ArrayList<>();
         for (String variant : new String[]{"neutral", "fire", "ice", "lightning", "necromancy", "earth", "sorcery", "healing"}) {
             String element = "neutral".equals(variant) ? null : variant;
             String suffix = element == null ? "" : "_" + element;
             String id = "setworked:ebwizardry_" + family + "_" + variant;
             IntegrationSet set = new IntegrationSet(SOURCE, id, id + bonusSuffix, key,
-                    family + "_" + head + suffix, family + "_robe" + suffix,
+                    family + "_" + head + suffix, family + "_" + chest + suffix,
                     family + "_leggings" + suffix, family + "_boots" + suffix);
             ELEMENTS.put(set, element);
             sets.add(set);

@@ -310,17 +310,23 @@ class ArmorEquipmentTest {
     @ParameterizedTest
     @ValueSource(strings = {"neutral", "fire", "ice", "lightning", "necromancy", "earth", "sorcery", "healing"})
     void eachSageVariantUsesOnlyItsFourNativeRegistrations(String variant) {
-        assertWizardryEquipment(variant, "sage", "hat", "_nonmatching_spells", "warlock");
+        assertWizardryEquipment(variant, "sage", "hat", "robe", "_nonmatching_spells", "warlock");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"neutral", "fire", "ice", "lightning", "necromancy", "earth", "sorcery", "healing"})
     void eachWarlockVariantUsesOnlyItsFourNativeRegistrations(String variant) {
-        assertWizardryEquipment(variant, "warlock", "hood", "_full_set", "sage");
+        assertWizardryEquipment(variant, "warlock", "hood", "robe", "_full_set", "sage");
     }
 
-    private static void assertWizardryEquipment(String variant, String armorClass, String head, String bonusSuffix,
-                                                String otherClass) {
+    @ParameterizedTest
+    @ValueSource(strings = {"neutral", "fire", "ice", "lightning", "necromancy", "earth", "sorcery", "healing"})
+    void eachBattlemageVariantUsesOnlyItsFourNativeRegistrations(String variant) {
+        assertWizardryEquipment(variant, "battlemage", "helmet", "chestplate", "_ward", "wizard");
+    }
+
+    private static void assertWizardryEquipment(String variant, String armorClass, String head, String body,
+                                                String bonusSuffix, String otherClass) {
         String suffix = "neutral".equals(variant) ? "" : "_" + variant;
         String id = "setworked:ebwizardry_" + armorClass + "_" + variant;
         IntegrationSet set = IntegrationCatalog.forSet(id);
@@ -335,21 +341,21 @@ class ArmorEquipmentTest {
 
         String prefix = "ebwizardry:" + armorClass + "_";
         SlotCandidate helmet = item("head", prefix + head + suffix);
-        SlotCandidate robe = item("chest", prefix + "robe" + suffix);
+        SlotCandidate chest = item("chest", prefix + body + suffix);
         SlotCandidate leggings = item("legs", prefix + "leggings" + suffix);
         SlotCandidate boots = item("feet", prefix + "boots" + suffix);
-        for (SlotCandidate piece : Arrays.asList(helmet, robe, leggings, boots)) {
+        for (SlotCandidate piece : Arrays.asList(helmet, chest, leggings, boots)) {
             assertSame(set, IntegrationCatalog.forItem(new ResourceLocation(piece.item().registryName())));
         }
         CompiledSet compiled = new CompiledSet(equipment);
-        assertEquals(4, PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings, boots)).size());
-        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings)));
+        assertEquals(4, PieceAssignment.assign(compiled, Arrays.asList(helmet, chest, leggings, boots)).size());
+        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, chest, leggings)));
         String otherSuffix = "neutral".equals(variant) ? "_fire" : "";
-        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings,
+        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, chest, leggings,
                 item("feet", prefix + "boots" + otherSuffix))));
-        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings,
+        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, chest, leggings,
                 item("feet", "ebwizardry:" + otherClass + "_boots" + suffix))));
-        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, robe, leggings,
+        assertMissingFeet(PieceAssignment.assign(compiled, Arrays.asList(helmet, chest, leggings,
                 item("mainhand", prefix + "boots" + suffix))));
     }
 

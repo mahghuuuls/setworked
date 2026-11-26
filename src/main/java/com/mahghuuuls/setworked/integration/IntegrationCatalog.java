@@ -23,6 +23,7 @@ public final class IntegrationCatalog {
         List<IntegrationSet> sets = new ArrayList<>(ScorpionSet.ALL);
         sets.addAll(WizardrySource.SAGE_SETS);
         sets.addAll(WizardrySource.WARLOCK_SETS);
+        sets.addAll(WizardrySource.BATTLEMAGE_SETS);
         sets.add(JewelsSource.SET);
         sets.add(AetherSource.GRAVITITE);
         sets.add(CqrSource.SPIDER);

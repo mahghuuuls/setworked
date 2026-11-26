@@ -46,6 +46,8 @@ public abstract class WizardryTooltipMixin {
             if (WizardrySource.WARLOCK_SETS.contains(set)) {
                 description = I18n.format("item.ebwizardry:warlock_armour.full_set_bonus",
                         WizardrySource.STOCK_WARLOCK_SPEED_PERCENT);
+            } else if (WizardrySource.BATTLEMAGE_SETS.contains(set)) {
+                description = I18n.format("item.ebwizardry:battlemage_armour.full_set_bonus");
             } else {
                 description = I18n.format("item.ebwizardry:sage_armour.full_set_bonus",
                         WizardrySource.STOCK_SAGE_DISCOUNT_PERCENT);
