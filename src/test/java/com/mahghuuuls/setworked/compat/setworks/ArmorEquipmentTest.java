@@ -1,7 +1,7 @@
 package com.mahghuuuls.setworked.compat.setworks;
 
 import com.google.common.hash.HashCode;
-import com.mahghuuuls.setworked.compat.setworks.mixin.JewelsEvaluatorMixin;
+import com.mahghuuuls.setworked.compat.setworks.mixin.ParentEvaluatorMixin;
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
@@ -84,7 +84,7 @@ class ArmorEquipmentTest {
         assertTrue(registry.registerSet(set, mod, false).isOk());
         assertTrue(registry.registerBonus(authored, script, false).isOk());
         SetDefinition beltSet = SetBuilder.set("fixture:independent_belt").piece(PieceBuilder.piece("stick")
-                .at(JewelsEvaluation.HOOK_BELT).accept("minecraft:stick")).build();
+                .at(ParentEvaluation.HOOK_BELT).accept("minecraft:stick")).build();
         assertTrue(registry.registerSet(beltSet, script, false).isOk());
         ValidationReport report = registry.freeze(new FixtureRegistries());
         assertFalse(report.hasProblems(), () -> report.lines().toString());
@@ -99,7 +99,7 @@ class ArmorEquipmentTest {
             assertTrue(active.transitions().get(0).activated());
 
             Evaluator.Result disabled = fixture.evaluate(active.state(), false, "Ring disabled", fixture.beltItem);
-            assertEquals(Collections.singleton(JewelsEvaluation.HOOK_BELT), fixture.input.changedLocations());
+            assertEquals(Collections.singleton(ParentEvaluation.HOOK_BELT), fixture.input.changedLocations());
             assertFalse(disabled.state().sets().containsKey(jewels.setId()));
             assertEquals(BonusState.MISSING_EQUIPMENT, disabled.state().bonuses().get(authored.id()).state());
             assertEquals(jewels.setId() + " 0/2", disabled.state().bonuses().get(authored.id()).detail());
@@ -108,7 +108,7 @@ class ArmorEquipmentTest {
             assertSame(active.state().sets().get(beltSet.id()), disabled.state().sets().get(beltSet.id()));
 
             Evaluator.Result restored = fixture.evaluate(disabled.state(), false, null, fixture.beltItem);
-            assertEquals(Collections.singleton(JewelsEvaluation.HOOK_BELT), fixture.input.changedLocations());
+            assertEquals(Collections.singleton(ParentEvaluation.HOOK_BELT), fixture.input.changedLocations());
             assertEquals(2, restored.state().sets().get(jewels.setId()).count());
             assertTrue(restored.state().isActive(authored.id()));
             assertEquals(1, restored.transitions().size());
@@ -151,15 +151,15 @@ class ArmorEquipmentTest {
             when(ringLocation.id()).thenReturn("baubles:ring");
             when(ringLocation.read(player)).thenReturn(rings);
             ILocation beltLocation = mock(ILocation.class);
-            when(beltLocation.id()).thenReturn(JewelsEvaluation.HOOK_BELT);
+            when(beltLocation.id()).thenReturn(ParentEvaluation.HOOK_BELT);
             when(beltLocation.read(player)).thenAnswer(call -> Collections.singletonList(
-                    new SlotStack("belt", JewelsEvaluation.locations(source, player).hook)));
+                    new SlotStack("belt", ParentEvaluation.locations(source, player).hook)));
             view = new LocationView(Arrays.asList(ringLocation, beltLocation));
 
-            JewelsEvaluatorMixin redirect = new JewelsEvaluatorMixin() {};
-            Method sets = JewelsEvaluatorMixin.class.getDeclaredMethod("setworked$availableSets", CompiledDefinitions.class,
+            ParentEvaluatorMixin redirect = new ParentEvaluatorMixin() {};
+            Method sets = ParentEvaluatorMixin.class.getDeclaredMethod("setworked$availableSets", CompiledDefinitions.class,
                     PlayerSetState.class, EvaluationInput.class);
-            Method affected = JewelsEvaluatorMixin.class.getDeclaredMethod("setworked$changedSets", CompiledDefinitions.class,
+            Method affected = ParentEvaluatorMixin.class.getDeclaredMethod("setworked$changedSets", CompiledDefinitions.class,
                     String.class, PlayerSetState.class, EvaluationInput.class);
             sets.setAccessible(true);
             affected.setAccessible(true);
@@ -168,26 +168,26 @@ class ArmorEquipmentTest {
             doAnswer(call -> affected.invoke(redirect, definitions, call.getArgument(0), previous, input))
                     .when(intercepted).setsReferencing(anyString());
             evaluator = new Evaluator(intercepted, ConditionEvaluator.NONE, 20);
-            JewelsEvaluation.bind(source);
+            ParentEvaluation.bind(source);
         }
 
         Evaluator.Result evaluate(PlayerSetState previous, boolean rebuild, String failure, ItemStack belt)
                 throws ReflectiveOperationException {
             when(source.readAccessories(player)).thenReturn(observation.newInstance(belt, ItemStack.EMPTY, failure));
             this.previous = previous;
-            Set<String> changed = JewelsEvaluation.scan(view, player, previous);
+            Set<String> changed = ParentEvaluation.scan(view, player, previous);
             input = new EvaluationInput(view.candidates(), changed, rebuild, 0, false, false, player);
             try {
                 return evaluator.evaluate(previous, input);
             } finally {
-                JewelsEvaluation.clearScan();
+                ParentEvaluation.clearScan();
             }
         }
 
         @Override
         public void close() {
-            JewelsEvaluation.clearScan();
-            JewelsEvaluation.bind(null);
+            ParentEvaluation.clearScan();
+            ParentEvaluation.bind(null);
         }
     }
 
@@ -200,8 +200,8 @@ class ArmorEquipmentTest {
         assertFalse(SetworksBridge.supportsJewelsEvaluation(HashCode.fromInt(0), TrackerHook.class, EvaluationHook.class));
     }
 
-    private static final class TrackerHook implements JewelsEvaluation.ScanHookInstalled {}
-    private static final class EvaluationHook implements JewelsEvaluation.EvaluationHookInstalled {}
+    private static final class TrackerHook implements ParentEvaluation.ScanHookInstalled {}
+    private static final class EvaluationHook implements ParentEvaluation.EvaluationHookInstalled {}
 
     private static final class FixtureRegistries implements ValidationContext {
         @Override public boolean itemExists(String id) { return id.startsWith("ancientspellcraft:") || "minecraft:stick".equals(id); }

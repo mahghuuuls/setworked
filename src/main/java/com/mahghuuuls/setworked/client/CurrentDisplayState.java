@@ -1,20 +1,23 @@
 package com.mahghuuuls.setworked.client;
 
-import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworks.network.DisplaySnapshot;
 import com.mahghuuuls.setworks.network.DisplayState;
 
 /** Binds the parent's accepted definition and player state to the packet transport. */
-final class JewelsDisplayState {
+final class CurrentDisplayState {
     private Object definitionTransport;
-    private DisplaySnapshot.SetDisplay definition;
+    private DisplaySnapshot definition;
     private Object stateTransport;
     private DisplayState state;
 
     void acceptDefinition(Object current, Object sender, DisplaySnapshot snapshot) {
         if (sender != null && sender == current) {
+            if (definitionTransport == sender && definition != snapshot) {
+                stateTransport = null;
+                state = null;
+            }
             definitionTransport = sender;
-            definition = snapshot.set(JewelsSource.SET.setId());
+            definition = snapshot;
         }
     }
 
@@ -25,10 +28,9 @@ final class JewelsDisplayState {
         }
     }
 
-    int matchedCount(Object current, DisplaySnapshot snapshot, DisplayState parentState) {
-        String id = JewelsSource.SET.setId();
+    int matchedCount(Object current, DisplaySnapshot snapshot, DisplayState parentState, String id) {
         if (current == null || current != definitionTransport || current != stateTransport
-                || definition == null || definition != snapshot.set(id)
+                || definition == null || definition.set(id) == null || definition.set(id) != snapshot.set(id)
                 || state != parentState || !state.allSatisfiedPieces().containsKey(id)) {
             return -1;
         }

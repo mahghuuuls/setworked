@@ -4,8 +4,8 @@
   "compatibilityLevel": "JAVA_8",
   "package": "com.mahghuuuls.setworked.compat.setworks.mixin",
   "mixins": [
-    "JewelsTrackerMixin",
-    "JewelsEvaluatorMixin"
+    "ParentTrackerMixin",
+    "ParentEvaluatorMixin"
   ],
-  "plugin": "com.mahghuuuls.setworked.mixin.JewelsEvaluationPlugin"
+  "plugin": "com.mahghuuuls.setworked.mixin.ParentEvaluationPlugin"
 }

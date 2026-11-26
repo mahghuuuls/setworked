@@ -97,15 +97,20 @@ public final class TooltipCoordinator {
         if (showParent && request != null && request.event.get() == event) {
             for (IntegrationSet set : request.sets) {
                 boolean sourceMatches = set == source;
-                finish(request.tooltip, lines, sourceMatches ? owned : null,
-                        sourceMatches ? sourcePolicy : ClientHooks.policy(set), sourceMatches && providerReady,
-                        set, sourceMatches ? localizedDefault : null);
+                IntegrationPolicy policy = sourceMatches ? sourcePolicy : ClientHooks.policy(set);
+                if (set.additiveHover()) {
+                    request.tooltip.appendAdditive(lines, policy, sourceMatches && ClientHooks.verifiedAbsent(set, event),
+                            ClientHooks.currentEquipmentCount(set) >= 0, set);
+                } else {
+                    finish(request.tooltip, lines, sourceMatches ? owned : null, policy,
+                            sourceMatches && providerReady, set, sourceMatches ? localizedDefault : null);
+                }
             }
             if (request.sets.contains(source)) {
                 return;
             }
         }
-        if (source == null) {
+        if (source == null || source.additiveHover()) {
             return;
         }
         if (sourcePolicy != null && sourcePolicy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY) {
@@ -124,7 +129,7 @@ public final class TooltipCoordinator {
 
     private static boolean manages(DisplaySnapshot snapshot, IntegrationSet set) {
         IntegrationPolicy policy = ClientHooks.policy(set);
-        return policy == null || policy.mode() != IntegrationMode.DISABLED
+        return set.additiveHover() || policy == null || policy.mode() != IntegrationMode.DISABLED
                 || (!policy.authoredReplacement()
                 && ManagedTooltip.hasMirror(snapshot, set, Collections.singletonList(set.setId())));
     }
@@ -137,7 +142,7 @@ public final class TooltipCoordinator {
                 continue;
             }
             IntegrationPolicy policy = ClientHooks.policy(set);
-            if (policy != null && policy.authoredReplacement()) {
+            if (policy != null && policy.authoredMirror(set, bonus.id())) {
                 continue;
             }
             for (String id : setIds) {

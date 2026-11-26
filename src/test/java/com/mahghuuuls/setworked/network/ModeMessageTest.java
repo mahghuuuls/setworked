@@ -3,6 +3,7 @@ package com.mahghuuuls.setworked.network;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.SourcePresentation;
+import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import io.netty.buffer.ByteBuf;
@@ -87,13 +88,31 @@ class ModeMessageTest {
     }
 
     @Test
+    void preservesAuthorshipOfEachAetherMirrorIndependently() {
+        for (int authored = 0; authored < 4; authored++) {
+            IntegrationPolicy policy = new IntegrationPolicy(IntegrationMode.INTEGRATED, SourcePresentation.STOCK,
+                    true, authored, 0);
+            ByteBuf buffer = Unpooled.buffer();
+            try {
+                new ModeMessage(Collections.singletonMap(AetherSource.GRAVITITE.setId(), policy)).toBytes(buffer);
+                ModeMessage received = new ModeMessage();
+                received.fromBytes(buffer);
+                assertEquals(authored, received.policyFor(AetherSource.GRAVITITE).authoredMirrors());
+            } finally {
+                buffer.release();
+            }
+        }
+    }
+
+    @Test
     void unknownOrInconsistentPacketsCannotAuthorizeRemoval() {
         reject(Unpooled.wrappedBuffer(new byte[] {1, 1}));
         reject(Unpooled.wrappedBuffer(new byte[] {2, 0}));
         reject(Unpooled.wrappedBuffer(new byte[] {3, 0}));
         reject(Unpooled.wrappedBuffer(new byte[] {4, 0}));
-        reject(Unpooled.wrappedBuffer(new byte[] {5, 100}));
-        reject(Unpooled.wrappedBuffer(new byte[] {5, 1, 97}));
+        reject(packet(ScorpionSet.EARTH.setId(), 0, 3).setByte(0, 5));
+        reject(Unpooled.wrappedBuffer(new byte[] {ModeMessage.PROTOCOL, 100}));
+        reject(Unpooled.wrappedBuffer(new byte[] {ModeMessage.PROTOCOL, 1, 97}));
         reject(packet("unknown:set", 0, 3));
         reject(packet(ScorpionSet.EARTH.setId(), 3, 3));
         reject(packet(ScorpionSet.EARTH.setId(), IntegrationMode.DISABLED.ordinal(), 3));
@@ -131,7 +150,7 @@ class ModeMessageTest {
 
     private static ByteBuf packet(String id, int mode, int flags) {
         byte[] bytes = id.getBytes(StandardCharsets.US_ASCII);
-        return Unpooled.buffer().writeByte(5).writeByte(1).writeByte(bytes.length).writeBytes(bytes)
+        return Unpooled.buffer().writeByte(ModeMessage.PROTOCOL).writeByte(1).writeByte(bytes.length).writeBytes(bytes)
                 .writeByte(mode).writeByte(flags);
     }
 

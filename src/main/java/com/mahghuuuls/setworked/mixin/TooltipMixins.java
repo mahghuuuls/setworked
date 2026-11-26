@@ -31,8 +31,11 @@ public final class TooltipMixins implements ILateMixinLoader {
     public List<String> getMixinConfigs() {
         List<String> configs = new ArrayList<>();
         boolean jewels = sourceSupported(JewelsSource.ITEM_CLASS, 3);
-        if (jewels && jewelsParentSupported()) {
-            configs.add("mixins.setworked.jewels-evaluation.json");
+        if (parentEvaluationSupported()) {
+            configs.add("mixins.setworked.parent-evaluation.json");
+            if (aetherAssignmentSupported()) {
+                configs.add("mixins.setworked.aether-candidates.json");
+            }
         }
         if (!FMLLaunchHandler.side().isClient()) {
             return configs;
@@ -57,18 +60,26 @@ public final class TooltipMixins implements ILateMixinLoader {
         return configs;
     }
 
-    private static boolean jewelsParentSupported() {
+    private static boolean parentEvaluationSupported() {
         String base = "com/mahghuuuls/setworks/core/";
         String scan = "(Lnet/minecraft/entity/player/EntityPlayer;)Ljava/util/Set;";
         String evaluate = "(L" + base + "eval/PlayerSetState;L" + base
                 + "eval/EvaluationInput;)L" + base + "eval/Evaluator$Result;";
-        return hasCallShape(JewelsEvaluationPlugin.TRACKER, "onPlayerTick", null,
+        return hasCallShape(ParentEvaluationPlugin.TRACKER, "onPlayerTick", null,
                 "(Lnet/minecraftforge/fml/common/gameevent/TickEvent$PlayerTickEvent;)V",
                 Opcodes.INVOKEVIRTUAL, base + "location/LocationView", "scan", scan, 1)
-                && hasCallShape(JewelsEvaluationPlugin.EVALUATOR, "evaluate", null, evaluate,
+                && hasCallShape(ParentEvaluationPlugin.EVALUATOR, "evaluate", null, evaluate,
                 Opcodes.INVOKEVIRTUAL, base + "match/CompiledDefinitions", "sets", "()Ljava/util/Collection;", 3)
-                && hasCallShape(JewelsEvaluationPlugin.EVALUATOR, "evaluate", null, evaluate, Opcodes.INVOKEVIRTUAL,
+                && hasCallShape(ParentEvaluationPlugin.EVALUATOR, "evaluate", null, evaluate, Opcodes.INVOKEVIRTUAL,
                 base + "match/CompiledDefinitions", "setsReferencing", "(Ljava/lang/String;)Ljava/util/List;", 1);
+    }
+
+    private static boolean aetherAssignmentSupported() {
+        String base = "com/mahghuuuls/setworks/core/";
+        return hasCallShape(ParentEvaluationPlugin.EVALUATOR, "evaluate", null,
+                "(L" + base + "eval/PlayerSetState;L" + base + "eval/EvaluationInput;)L" + base + "eval/Evaluator$Result;",
+                Opcodes.INVOKESTATIC, base + "match/PieceAssignment", "assign",
+                "(L" + base + "match/CompiledSet;Ljava/util/List;)Ljava/util/Map;", 1);
     }
 
     public static boolean parentSupported() {

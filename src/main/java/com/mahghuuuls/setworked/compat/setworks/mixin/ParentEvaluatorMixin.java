@@ -1,6 +1,6 @@
 package com.mahghuuuls.setworked.compat.setworks.mixin;
 
-import com.mahghuuuls.setworked.compat.setworks.JewelsEvaluation;
+import com.mahghuuuls.setworked.compat.setworks.ParentEvaluation;
 import com.mahghuuuls.setworks.core.eval.EvaluationInput;
 import com.mahghuuuls.setworks.core.eval.Evaluator;
 import com.mahghuuuls.setworks.core.eval.PlayerSetState;
@@ -14,12 +14,12 @@ import java.util.Collection;
 import java.util.List;
 
 @Mixin(value = Evaluator.class, remap = false)
-public abstract class JewelsEvaluatorMixin {
+public abstract class ParentEvaluatorMixin {
     @Redirect(method = "evaluate", at = @At(value = "INVOKE",
             target = "Lcom/mahghuuuls/setworks/core/match/CompiledDefinitions;sets()Ljava/util/Collection;"), require = 0)
     private Collection<CompiledSet> setworked$availableSets(CompiledDefinitions definitions,
                                                             PlayerSetState previous, EvaluationInput input) {
-        return JewelsEvaluation.setsFor(definitions, input);
+        return ParentEvaluation.setsFor(definitions, input);
     }
 
     @Redirect(method = "evaluate", at = @At(value = "INVOKE",
@@ -27,6 +27,6 @@ public abstract class JewelsEvaluatorMixin {
             require = 0)
     private List<String> setworked$changedSets(CompiledDefinitions definitions, String location,
                                                PlayerSetState previous, EvaluationInput input) {
-        return JewelsEvaluation.changedSets(definitions, location, input);
+        return ParentEvaluation.changedSets(definitions, location, input);
     }
 }

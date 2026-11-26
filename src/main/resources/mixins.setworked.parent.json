@@ -4,7 +4,9 @@
   "compatibilityLevel": "JAVA_8",
   "package": "com.mahghuuuls.setworked.mixin.client",
   "client": [
-    "SetworksTooltipMixin"
+    "SetworksTooltipMixin",
+    "ParentSnapshotMixin",
+    "ParentStateMixin"
   ],
   "plugin": "com.mahghuuuls.setworked.mixin.ParentTooltipPlugin"
 }

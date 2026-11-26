@@ -10,10 +10,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = StateMessage.Handler.class, remap = false)
-public abstract class JewelsStateMixin {
+public abstract class ParentStateMixin {
     @Inject(method = "onMessage(Lcom/mahghuuuls/setworks/network/SetworksNetwork$StateMessage;Lnet/minecraftforge/fml/common/network/simpleimpl/MessageContext;)Lnet/minecraftforge/fml/common/network/simpleimpl/IMessage;",
             at = @At("HEAD"), require = 0)
     private void setworked$observeState(StateMessage message, MessageContext context, CallbackInfoReturnable<IMessage> info) {
-        ClientHooks.observeJewelsState(context.getClientHandler(), message.state());
+        ClientHooks.observeParentState(context.getClientHandler(), message.state());
     }
 }

@@ -54,10 +54,31 @@ final class ManagedTooltip {
                 outcome = Outcome.REPLACEMENT_UNAVAILABLE;
             }
         }
-        if (hasAuthoredBonus(authoredOnly, set)) {
+        if (hasDisplayedBonus(authoredOnly, set)) {
             lines.addAll(render(authoredOnly, set));
         }
         return outcome;
+    }
+
+    void appendAdditive(List<String> lines, IntegrationPolicy policy, boolean qualifiedHover,
+                        boolean currentEquipment, IntegrationSet set) {
+        if (policy == null || !currentEquipment) {
+            return;
+        }
+        boolean showMirrors = policy.mode() == IntegrationMode.INTEGRATED
+                && policy.canRemoveOriginal() && qualifiedHover;
+        List<DisplaySnapshot.BonusDisplay> visible = new ArrayList<>(snapshot.bonuses());
+        visible.removeIf(bonus -> set.mirrors().containsKey(bonus.id()) && !policy.authoredMirror(set, bonus.id())
+                && (!showMirrors || !hasVisibleDescription(bonus)));
+        DisplaySnapshot display = new DisplaySnapshot(snapshot.sets(), visible);
+        if (hasDisplayedBonus(display, set)) {
+            lines.addAll(render(display, set));
+        }
+    }
+
+    private boolean hasVisibleDescription(DisplaySnapshot.BonusDisplay bonus) {
+        String visible = TextFormatting.getTextWithoutFormattingCodes(translator.translate(bonus.description()));
+        return visible != null && !visible.trim().isEmpty();
     }
 
     static DisplaySnapshot withoutMirror(DisplaySnapshot snapshot, IntegrationSet set) {
@@ -85,7 +106,7 @@ final class ManagedTooltip {
         return false;
     }
 
-    private static boolean hasAuthoredBonus(DisplaySnapshot snapshot, IntegrationSet set) {
+    private static boolean hasDisplayedBonus(DisplaySnapshot snapshot, IntegrationSet set) {
         for (DisplaySnapshot.BonusDisplay bonus : snapshot.bonuses()) {
             if (bonus.displayedUnder(set.setId())) {
                 return true;
@@ -111,8 +132,7 @@ final class ManagedTooltip {
     private boolean hasUsableReplacement(DisplaySnapshot display, IntegrationSet set) {
         for (DisplaySnapshot.BonusDisplay bonus : display.bonuses()) {
             if (bonus.displayedUnder(set.setId()) && bonus.id().equals(set.bonusId())) {
-                String visible = TextFormatting.getTextWithoutFormattingCodes(translator.translate(bonus.description()));
-                return visible != null && !visible.trim().isEmpty();
+                return hasVisibleDescription(bonus);
             }
         }
         return false;

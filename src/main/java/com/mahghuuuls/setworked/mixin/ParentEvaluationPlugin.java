@@ -10,10 +10,10 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import java.util.List;
 import java.util.Set;
 
-public final class JewelsEvaluationPlugin implements IMixinConfigPlugin {
+public final class ParentEvaluationPlugin implements IMixinConfigPlugin {
     static final String TRACKER = "com.mahghuuuls.setworks.core.eval.PlayerStateTracker";
     static final String EVALUATOR = "com.mahghuuuls.setworks.core.eval.Evaluator";
-    private static final String BRIDGE = "com/mahghuuuls/setworked/compat/setworks/JewelsEvaluation$";
+    private static final String BRIDGE = "com/mahghuuuls/setworked/compat/setworks/ParentEvaluation$";
 
     @Override
     public void postApply(String targetName, ClassNode target, String mixinName, IMixinInfo mixinInfo) {
@@ -21,11 +21,21 @@ public final class JewelsEvaluationPlugin implements IMixinConfigPlugin {
                 && calls(target, "rebuildEvaluate", "scan") == 1
                 && calls(target, "onPlayerTick", "finishTick") > 0
                 && calls(target, "rebuildEvaluate", "finishRebuild") > 0) {
-            target.interfaces.add(BRIDGE + "ScanHookInstalled");
+            mark(target, "ScanHookInstalled");
         }
         if (EVALUATOR.equals(targetName) && calls(target, "evaluate", "availableSets") == 3
                 && calls(target, "evaluate", "changedSets") == 1) {
-            target.interfaces.add(BRIDGE + "EvaluationHookInstalled");
+            mark(target, "EvaluationHookInstalled");
+        }
+        if (EVALUATOR.equals(targetName) && calls(target, "evaluate", "assignAetherCandidates") == 1) {
+            mark(target, "AetherCandidateHookInstalled");
+        }
+    }
+
+    private static void mark(ClassNode target, String role) {
+        String marker = BRIDGE + role;
+        if (!target.interfaces.contains(marker)) {
+            target.interfaces.add(marker);
         }
     }
 

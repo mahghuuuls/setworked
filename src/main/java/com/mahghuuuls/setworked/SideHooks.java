@@ -8,6 +8,9 @@ public class SideHooks {
         return true;
     }
 
+    public void setAetherTooltipSource(boolean verified) {
+    }
+
     public void receivePolicy(INetHandler connection, ModeMessage policy) {
     }
 }

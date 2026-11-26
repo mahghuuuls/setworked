@@ -4,7 +4,7 @@ public final class IntegrationPolicy {
     private final IntegrationMode mode;
     private final SourcePresentation presentation;
     private final boolean equipmentVerified;
-    private final boolean authoredReplacement;
+    private final int authoredMirrors;
     private final float warlockPotency;
 
     public IntegrationPolicy(IntegrationMode mode, SourcePresentation presentation, boolean equipmentVerified,
@@ -14,10 +14,15 @@ public final class IntegrationPolicy {
 
     public IntegrationPolicy(IntegrationMode mode, SourcePresentation presentation, boolean equipmentVerified,
                              boolean authoredReplacement, float warlockPotency) {
+        this(mode, presentation, equipmentVerified, authoredReplacement ? 1 : 0, warlockPotency);
+    }
+
+    public IntegrationPolicy(IntegrationMode mode, SourcePresentation presentation, boolean equipmentVerified,
+                             int authoredMirrors, float warlockPotency) {
         this.mode = mode;
         this.presentation = presentation;
         this.equipmentVerified = equipmentVerified;
-        this.authoredReplacement = authoredReplacement;
+        this.authoredMirrors = authoredMirrors;
         this.warlockPotency = warlockPotency;
     }
 
@@ -38,7 +43,22 @@ public final class IntegrationPolicy {
     }
 
     public boolean authoredReplacement() {
-        return authoredReplacement;
+        return authoredMirrors != 0;
+    }
+
+    public int authoredMirrors() {
+        return authoredMirrors;
+    }
+
+    public boolean authoredMirror(IntegrationSet set, String bonusId) {
+        int index = 0;
+        for (String id : set.mirrors().keySet()) {
+            if (id.equals(bonusId)) {
+                return (authoredMirrors & (1 << index)) != 0;
+            }
+            index++;
+        }
+        return false;
     }
 
     public float warlockPotency() {

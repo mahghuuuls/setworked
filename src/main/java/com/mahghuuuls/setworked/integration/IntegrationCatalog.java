@@ -1,5 +1,6 @@
 package com.mahghuuuls.setworked.integration;
 
+import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
@@ -22,11 +23,17 @@ public final class IntegrationCatalog {
         sets.addAll(WizardrySource.SAGE_SETS);
         sets.addAll(WizardrySource.WARLOCK_SETS);
         sets.add(JewelsSource.SET);
+        sets.add(AetherSource.GRAVITITE);
         ALL = Collections.unmodifiableList(sets);
 
         for (IntegrationSet set : ALL) {
-            if (SETS.put(set.setId(), set) != null || BONUSES.put(set.bonusId(), set) != null) {
+            if (SETS.put(set.setId(), set) != null) {
                 throw new IllegalStateException("Duplicate integration ID for " + set.setId());
+            }
+            for (String mirror : set.mirrors().keySet()) {
+                if (BONUSES.put(mirror, set) != null) {
+                    throw new IllegalStateException("Duplicate integration bonus " + mirror);
+                }
             }
             for (ResourceLocation item : set.itemIds()) {
                 if (ITEMS.put(item, set) != null) {

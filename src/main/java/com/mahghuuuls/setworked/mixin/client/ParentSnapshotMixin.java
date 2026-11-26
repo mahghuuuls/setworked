@@ -10,10 +10,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = SnapshotMessage.Handler.class, remap = false)
-public abstract class JewelsSnapshotMixin {
+public abstract class ParentSnapshotMixin {
     @Inject(method = "onMessage(Lcom/mahghuuuls/setworks/network/SetworksNetwork$SnapshotMessage;Lnet/minecraftforge/fml/common/network/simpleimpl/MessageContext;)Lnet/minecraftforge/fml/common/network/simpleimpl/IMessage;",
             at = @At("HEAD"), require = 0)
     private void setworked$observeSnapshot(SnapshotMessage message, MessageContext context, CallbackInfoReturnable<IMessage> info) {
-        ClientHooks.observeJewelsSnapshot(context.getClientHandler(), message.snapshot());
+        ClientHooks.observeParentSnapshot(context.getClientHandler(), message.snapshot());
     }
 }

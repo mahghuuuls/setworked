@@ -3,9 +3,10 @@ package com.mahghuuuls.setworked.client;
 import com.mahghuuuls.setworked.SideHooks;
 import com.mahghuuuls.setworked.client.wizardry.JawmsDisplayRules;
 import com.mahghuuuls.setworked.client.wizardry.JawmsRulesPacket;
-import com.mahghuuuls.setworked.compat.setworks.JewelsEvaluation;
+import com.mahghuuuls.setworked.compat.setworks.ParentEvaluation;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.network.ModeMessage;
 import com.mahghuuuls.setworks.client.TooltipHandler;
@@ -13,10 +14,13 @@ import com.mahghuuuls.setworks.client.ClientStore;
 import com.mahghuuuls.setworks.network.DisplaySnapshot;
 import com.mahghuuuls.setworks.network.DisplayState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.network.INetHandler;
 import net.minecraft.network.NetworkManager;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
@@ -29,7 +33,8 @@ public final class ClientHooks extends SideHooks {
     }
 
     private static final ClientModeSession SESSION = new ClientModeSession();
-    private static final JewelsDisplayState JEWELS = new JewelsDisplayState();
+    private static final CurrentDisplayState DISPLAY = new CurrentDisplayState();
+    private static boolean aetherTooltipSource;
     private static boolean jewelsProfileSupported;
 
     @Override
@@ -42,6 +47,11 @@ public final class ClientHooks extends SideHooks {
         jewelsProfileSupported = JewelsSource.clientProfileSupported();
         LogManager.getLogger("Setworked").info("Verified the Setworks tooltip interceptor");
         return true;
+    }
+
+    @Override
+    public void setAetherTooltipSource(boolean verified) {
+        aetherTooltipSource = verified;
     }
 
     @Override
@@ -65,30 +75,52 @@ public final class ClientHooks extends SideHooks {
     static int currentJewelsCount() {
         Minecraft minecraft = Minecraft.getMinecraft();
         if (!jewelsProfileSupported
-                || (minecraft.isIntegratedServerRunning() && !JewelsEvaluation.integratedSettingsAvailable())) {
+                || (minecraft.isIntegratedServerRunning() && !ParentEvaluation.integratedJewelsSettingsAvailable())) {
             return -1;
         }
+        return currentEquipmentCount(JewelsSource.SET);
+    }
+
+    static int currentEquipmentCount(IntegrationSet set) {
         ClientStore store = ClientStore.get();
-        return JEWELS.matchedCount(currentTransport(minecraft), store.snapshot(), store.state());
+        return DISPLAY.matchedCount(currentTransport(Minecraft.getMinecraft()), store.snapshot(), store.state(), set.setId());
     }
 
-    public static void observeJewelsSnapshot(NetHandlerPlayClient connection, DisplaySnapshot snapshot) {
-        NetworkManager sender = connection.getNetworkManager();
-        Minecraft minecraft = Minecraft.getMinecraft();
-        minecraft.addScheduledTask(() -> JEWELS.acceptDefinition(currentTransport(minecraft), sender, snapshot));
+    static boolean verifiedAbsent(IntegrationSet set, ItemTooltipEvent event) {
+        return AetherSource.MOD_ID.equals(set.source()) && AetherHover.verifiedAbsent(aetherTooltipSource, event);
     }
 
-    public static void observeJewelsState(NetHandlerPlayClient connection, DisplayState state) {
+    static final class AetherHover {
+        private AetherHover() {}
+
+        static boolean verifiedAbsent(boolean verifiedSource, ItemTooltipEvent event) {
+            Minecraft minecraft = Minecraft.getMinecraft();
+            // The source profile is qualified in the player inventory and its HEI overlay.
+            return verifiedSource && minecraft.player != null && event.getEntityPlayer() == minecraft.player
+                    && minecraft.currentScreen != null && minecraft.currentScreen.getClass() == GuiInventory.class
+                    && !GuiScreen.isShiftKeyDown() && !GuiScreen.isCtrlKeyDown() && !GuiScreen.isAltKeyDown();
+        }
+    }
+
+    public static void observeParentSnapshot(NetHandlerPlayClient connection, DisplaySnapshot snapshot) {
         NetworkManager sender = connection.getNetworkManager();
         Minecraft minecraft = Minecraft.getMinecraft();
-        minecraft.addScheduledTask(() -> JEWELS.acceptState(currentTransport(minecraft), sender, state));
+        minecraft.addScheduledTask(() -> DISPLAY.acceptDefinition(currentTransport(minecraft), sender, snapshot));
+    }
+
+    public static void observeParentState(NetHandlerPlayClient connection, DisplayState state) {
+        NetworkManager sender = connection.getNetworkManager();
+        Minecraft minecraft = Minecraft.getMinecraft();
+        minecraft.addScheduledTask(() -> DISPLAY.acceptState(currentTransport(minecraft), sender, state));
     }
 
     @SubscribeEvent
-    public void wizardrySettingsCommitted(ConfigChangedEvent.PostConfigChangedEvent event) {
+    public void sourceSettingsCommitted(ConfigChangedEvent.PostConfigChangedEvent event) {
         String mod = event.getModID();
         if ("ebwizardry".equals(mod) || JewelsSource.MOD_ID.equals(mod)) {
-            JewelsEvaluation.refreshSourceSettings();
+            ParentEvaluation.refreshJewelsSettings();
+        } else if (AetherSource.BRIDGE_MOD_ID.equals(mod)) {
+            ParentEvaluation.refreshAetherSettings();
         }
     }
 
@@ -113,7 +145,7 @@ public final class ClientHooks extends SideHooks {
     @SubscribeEvent
     public void disconnected(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         Minecraft.getMinecraft().addScheduledTask(() -> {
-            JEWELS.disconnect(event.getManager());
+            DISPLAY.disconnect(event.getManager());
             if (SESSION.forget(event.getManager())) {
                 TooltipCoordinator.INSTANCE.reset();
             }

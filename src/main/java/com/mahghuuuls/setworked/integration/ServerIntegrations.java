@@ -1,6 +1,8 @@
 package com.mahghuuuls.setworked.integration;
 
+import com.mahghuuuls.setworked.SetworkedMod;
 import com.mahghuuuls.setworked.compat.setworks.SetworksBridge;
+import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.mocreatures.MoCreaturesSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
@@ -22,6 +24,7 @@ public final class ServerIntegrations {
     private final Map<IntegrationSet, SourceReadiness> readySources = new HashMap<>();
     private final Set<IntegrationSet> registered = new HashSet<>();
     private JewelsSource liveJewels;
+    private AetherSource aether;
 
     public ServerIntegrations(File file) {
         Configuration configuration = new Configuration(file);
@@ -44,6 +47,10 @@ public final class ServerIntegrations {
         sources.put(WizardrySource.SOURCE, WizardrySource.open()::readiness);
         JewelsSource jewels = JewelsSource.open();
         sources.put(JewelsSource.MOD_ID, set -> jewels.readiness());
+        aether = AetherSource.open();
+        SetworkedMod.side.setAetherTooltipSource(aether.hasVerifiedTooltipSource());
+        sources.put(AetherSource.MOD_ID, set -> aether.readiness());
+        RegistrationResult nativeAetherLocation = null;
         for (IntegrationSet set : IntegrationCatalog.ALL) {
             IntegrationMode mode = configured.get(set);
             SourceReadiness source = sources.get(set.source()).apply(set);
@@ -76,13 +83,31 @@ public final class ServerIntegrations {
                 liveJewels = jewels;
             }
 
+            boolean aetherSet = AetherSource.MOD_ID.equals(set.source());
+            if (aetherSet) {
+                if (!SetworksBridge.supportsAetherEvaluation(aether.bridged())) {
+                    diagnostics.skip(set, "the required Setworks Aether evaluation or ring assignment hooks could not be verified");
+                    continue;
+                }
+                if (!aether.bridged()) {
+                    if (nativeAetherLocation == null) {
+                        nativeAetherLocation = SetworksBridge.registerNativeAetherLocation(aether);
+                    }
+                    if (!nativeAetherLocation.isOk()) {
+                        diagnostics.skip(set, "Setworks could not register the native Aether glove location: "
+                                + nativeAetherLocation.message());
+                        continue;
+                    }
+                }
+            }
+
             if (source.presentation() != SourcePresentation.UNAVAILABLE) {
                 readySources.put(set, source);
             } else {
                 diagnostics.skip(set, source.reason());
             }
             boolean mirror = mode == IntegrationMode.INTEGRATED && readySources.containsKey(set);
-            RegistrationResult result = SetworksBridge.register(set, mirror);
+            RegistrationResult result = SetworksBridge.register(set, mirror, aetherSet ? aether.location() : null);
             if (result.isOk()) {
                 registered.add(set);
             } else {
@@ -94,17 +119,24 @@ public final class ServerIntegrations {
     public ModeMessage freeze(boolean bridgeReady) {
         SetworksBridge.bindFinalJewels(liveJewels);
         Map<String, IntegrationPolicy> policies = new HashMap<>();
+        Set<IntegrationSet> boundAether = new HashSet<>();
         for (IntegrationSet set : IntegrationCatalog.ALL) {
-            boolean verified = registered.contains(set) && SetworksBridge.eligible(set);
+            boolean aetherSet = AetherSource.MOD_ID.equals(set.source());
+            boolean verified = registered.contains(set)
+                    && SetworksBridge.eligible(set, aetherSet ? aether.location() : null);
+            if (aetherSet && verified) {
+                boundAether.add(set);
+            }
             if (registered.contains(set) && !verified) {
                 diagnostics.skip(set, "the final Setworks definition changed the original equipment requirements");
             }
             IntegrationMode mode = registered.contains(set) ? configured.get(set) : IntegrationMode.DISABLED;
-            boolean authored = bridgeReady && SetworksBridge.isAuthoredReplacement(set);
+            int authored = bridgeReady ? SetworksBridge.authoredMirrorMask(set) : 0;
             SourceReadiness source = readySources.getOrDefault(set, SourceReadiness.ABSENT);
             policies.put(set.setId(), new IntegrationPolicy(mode, source.presentation(), verified, authored,
                     source.warlockPotency()));
         }
+        SetworksBridge.bindFinalAether(aether, boundAether);
         return new ModeMessage(policies);
     }
 

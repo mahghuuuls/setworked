@@ -1,6 +1,6 @@
 package com.mahghuuuls.setworked.compat.setworks.mixin;
 
-import com.mahghuuuls.setworked.compat.setworks.JewelsEvaluation;
+import com.mahghuuuls.setworked.compat.setworks.ParentEvaluation;
 import com.mahghuuuls.setworks.core.eval.PlayerSetState;
 import com.mahghuuuls.setworks.core.eval.PlayerStateTracker;
 import com.mahghuuuls.setworks.core.location.LocationView;
@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Mixin(value = PlayerStateTracker.class, remap = false)
-public abstract class JewelsTrackerMixin {
+public abstract class ParentTrackerMixin {
     @Shadow
     public abstract PlayerSetState stateOf(UUID player);
 
@@ -25,16 +25,16 @@ public abstract class JewelsTrackerMixin {
             target = "Lcom/mahghuuuls/setworks/core/location/LocationView;scan(Lnet/minecraft/entity/player/EntityPlayer;)Ljava/util/Set;"),
             require = 0)
     private Set<String> setworked$scan(LocationView view, EntityPlayer player) {
-        return JewelsEvaluation.scan(view, player, stateOf(player.getUniqueID()));
+        return ParentEvaluation.scan(view, player, stateOf(player.getUniqueID()));
     }
 
     @Inject(method = "onPlayerTick", at = @At("RETURN"), require = 0)
     private void setworked$finishTick(TickEvent.PlayerTickEvent event, CallbackInfo info) {
-        JewelsEvaluation.clearScan();
+        ParentEvaluation.clearScan();
     }
 
     @Inject(method = "rebuildEvaluate", at = @At("RETURN"), require = 0)
     private void setworked$finishRebuild(CallbackInfo info) {
-        JewelsEvaluation.clearScan();
+        ParentEvaluation.clearScan();
     }
 }

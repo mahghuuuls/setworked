@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "compatibilityLevel": "JAVA_8",
+  "package": "com.mahghuuuls.setworked.compat.setworks.mixin",
+  "mixins": ["AetherCandidatesMixin"],
+  "plugin": "com.mahghuuuls.setworked.mixin.ParentEvaluationPlugin"
+}

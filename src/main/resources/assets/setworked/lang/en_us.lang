@@ -27,3 +27,6 @@ setworked.ebwizardry_warlock.potency_neutral=%s percentage points of potency, in
 setworked.ancientspellcraft_jewels_of_power.name=Jewels of Power
 setworked.ancientspellcraft_jewels_of_power.potency=+5 percentage points of spell potency per active Jewel after the first
 setworked.ancientspellcraft_jewels_of_power.total=+%s percentage points of spell potency
+setworked.aether_legacy_gravitite.name=Gravitite Armor
+setworked.aether_legacy_gravitite_jump.description=Increased jump height
+setworked.aether_legacy_gravitite_fall_immunity.description=Immune to fall damage
