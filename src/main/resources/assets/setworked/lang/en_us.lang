@@ -30,3 +30,7 @@ setworked.ancientspellcraft_jewels_of_power.total=+%s percentage points of spell
 setworked.aether_legacy_gravitite.name=Gravitite Armor
 setworked.aether_legacy_gravitite_jump.description=Increased jump height
 setworked.aether_legacy_gravitite_fall_immunity.description=Immune to fall damage
+setworked.cqrepoured_spider.name=Spider Armor
+setworked.cqrepoured_spider.climb_and_jump=Climb walls and jump higher
+setworked.cqrepoured_bull.name=Bull Armor
+setworked.cqrepoured_bull.sprint_speed=Run faster while sprinting

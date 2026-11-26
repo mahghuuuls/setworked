@@ -11,6 +11,9 @@ public class SideHooks {
     public void setAetherTooltipSource(boolean verified) {
     }
 
+    public void setCqrTooltipSource(boolean verified) {
+    }
+
     public void receivePolicy(INetHandler connection, ModeMessage policy) {
     }
 }

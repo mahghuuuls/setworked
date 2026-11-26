@@ -1,5 +1,6 @@
 package com.mahghuuuls.setworked.mixin;
 
+import com.mahghuuuls.setworked.integration.cqr.CqrSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.JawmsSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
@@ -50,6 +51,9 @@ public final class TooltipMixins implements ILateMixinLoader {
                 if (jawmsSupported()) {
                     configs.add("mixins.setworked.jawms.json");
                 }
+            }
+            if (sourceSupported(CqrSource.SPIDER_ARMOR, 2) && sourceSupported(CqrSource.BULL_ARMOR, 2)) {
+                configs.add("mixins.setworked.cqr.json");
             }
             if (jewels
                     && hasCallShape(JewelsSource.ITEM_CLASS, "func_77624_a", "addInformation", SOURCE_TOOLTIP,

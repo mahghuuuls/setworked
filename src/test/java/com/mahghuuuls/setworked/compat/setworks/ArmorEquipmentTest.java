@@ -278,6 +278,29 @@ class ArmorEquipmentTest {
                 item("mainhand", "scorpboots" + suffix))));
     }
 
+    @ParameterizedTest
+    @CsvSource({"spider,bull,climb_and_jump", "bull,spider,sprint_speed"})
+    void cqrArmorMatchesOnlyFourPiecesFromOneFamily(String family, String other, String mirror) {
+        String setId = "setworked:cqrepoured_" + family;
+        IntegrationSet set = IntegrationCatalog.forSet(setId);
+        assertNotNull(set);
+        assertEquals(setId + "_" + mirror, set.bonusId());
+        SetDefinition equipment = SetworksBridge.equipment(set);
+        BonusDefinition bonus = SetworksBridge.mirrorBonus(set);
+        assertTrue(bonus.effects().isEmpty());
+        assertEquals(4, bonus.requirementFor(setId).effectiveThreshold(equipment));
+
+        CompiledSet compiled = new CompiledSet(equipment);
+        SlotCandidate head = item("head", "cqrepoured:helmet_" + family);
+        SlotCandidate chest = item("chest", "cqrepoured:chestplate_" + family);
+        SlotCandidate legs = item("legs", "cqrepoured:leggings_" + family);
+        SlotCandidate feet = item("feet", "cqrepoured:boots_" + family);
+        SlotCandidate similar = item("head", "cqrepoured:helmet_" + other);
+        SlotCandidate carried = item("hotbar", "cqrepoured:helmet_" + family);
+        assertEquals(4, PieceAssignment.assign(compiled, Arrays.asList(head, chest, legs, feet)).size());
+        assertEquals(3, PieceAssignment.assign(compiled, Arrays.asList(similar, chest, legs, feet, carried)).size());
+    }
+
     private static void assertMissingFeet(Map<String, SlotCandidate> assignment) {
         assertEquals(3, assignment.size());
         assertFalse(assignment.containsKey("feet"));

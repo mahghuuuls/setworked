@@ -62,6 +62,30 @@ class OwnedTooltipLinesTest {
         assertEquals(before, tooltip);
     }
 
+    @Test
+    void preservesSharedPromptInPlace() {
+        String prompt = new String("Hold the modifier for details");
+        OwnedTooltipLines group = OwnedTooltipLines.withResidual(prompt, prompt);
+        List<String> tooltip = lines("Item", prompt, "Independent attribute");
+        assertTrue(group.remove(tooltip));
+        assertEquals(lines("Item", prompt, "Independent attribute"), tooltip);
+    }
+
+    @Test
+    void preservesStyledFlavorOnlyAfterUniqueSourceProof() {
+        String flavor = "\u00a79Native flavor.";
+        String full = new String(flavor + " Full set description.");
+        OwnedTooltipLines group = OwnedTooltipLines.withResidual(full, flavor);
+        List<String> tooltip = lines("Item", full, "Independent attribute");
+        assertTrue(group.remove(tooltip));
+        assertEquals(lines("Item", flavor, "Independent attribute"), tooltip);
+
+        String copy = new String(full);
+        tooltip = lines("Item", full, copy, "Independent attribute");
+        assertFalse(group.remove(tooltip));
+        assertEquals(lines("Item", full, copy, "Independent attribute"), tooltip);
+    }
+
     private static List<String> lines(String... values) {
         return new ArrayList<>(Arrays.asList(values));
     }

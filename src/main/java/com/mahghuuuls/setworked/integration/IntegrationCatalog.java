@@ -1,6 +1,7 @@
 package com.mahghuuuls.setworked.integration;
 
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
+import com.mahghuuuls.setworked.integration.cqr.CqrSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
@@ -24,6 +25,8 @@ public final class IntegrationCatalog {
         sets.addAll(WizardrySource.WARLOCK_SETS);
         sets.add(JewelsSource.SET);
         sets.add(AetherSource.GRAVITITE);
+        sets.add(CqrSource.SPIDER);
+        sets.add(CqrSource.BULL);
         ALL = Collections.unmodifiableList(sets);
 
         for (IntegrationSet set : ALL) {

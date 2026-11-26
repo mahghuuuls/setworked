@@ -2,19 +2,30 @@ package com.mahghuuuls.setworked.client;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 final class OwnedTooltipLines {
     private final List<String> expected;
     private final int activeJewels;
+    private final String residual;
 
     OwnedTooltipLines(String heading, String bonus) {
         this(Arrays.asList(heading, bonus), -1);
     }
 
     OwnedTooltipLines(List<String> expected, int activeJewels) {
+        this(expected, activeJewels, null);
+    }
+
+    private OwnedTooltipLines(List<String> expected, int activeJewels, String residual) {
         this.expected = new ArrayList<>(expected);
         this.activeJewels = activeJewels;
+        this.residual = residual;
+    }
+
+    static OwnedTooltipLines withResidual(String original, String residual) {
+        return new OwnedTooltipLines(Collections.singletonList(original), -1, residual);
     }
 
     int activeJewels() {
@@ -45,7 +56,11 @@ final class OwnedTooltipLines {
         if (owned < 0 || matching != 1) {
             return false;
         }
-        lines.subList(owned, owned + length).clear();
+        if (residual == null) {
+            lines.subList(owned, owned + length).clear();
+        } else if (residual != expected.get(0)) {
+            lines.set(owned, residual);
+        }
         return true;
     }
 }

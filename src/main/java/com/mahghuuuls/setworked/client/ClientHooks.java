@@ -36,6 +36,7 @@ public final class ClientHooks extends SideHooks {
     private static final CurrentDisplayState DISPLAY = new CurrentDisplayState();
     private static boolean aetherTooltipSource;
     private static boolean jewelsProfileSupported;
+    private static boolean cqrTooltipSource;
 
     @Override
     public boolean installClientBridge() {
@@ -52,6 +53,15 @@ public final class ClientHooks extends SideHooks {
     @Override
     public void setAetherTooltipSource(boolean verified) {
         aetherTooltipSource = verified;
+    }
+
+    @Override
+    public void setCqrTooltipSource(boolean verified) {
+        cqrTooltipSource = verified;
+    }
+
+    static boolean verifiedCqrTooltipSource() {
+        return cqrTooltipSource;
     }
 
     @Override
