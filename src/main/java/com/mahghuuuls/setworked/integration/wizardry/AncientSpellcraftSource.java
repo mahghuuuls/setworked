@@ -25,7 +25,7 @@ final class AncientSpellcraftSource {
             return SourceReadiness.READY;
         }
         try {
-            if (!QUALIFIED_ARTIFACT.equals(Files.asByteSource(mod.getSource()).hash(Hashing.sha256()))) {
+            if (!matchesArtifact(mod)) {
                 return SourceReadiness.unavailable(true, "the installed Ancient Spellcraft artifact is not qualified for Warlock");
             }
             Class<?> settings = Class.forName("com.windanesz.ancientspellcraft.Settings");
@@ -45,5 +45,9 @@ final class AncientSpellcraftSource {
             return SourceReadiness.unavailable(true, "the effective Ancient Spellcraft Warlock settings could not be verified");
         }
         return SourceReadiness.unavailable(true, "the effective Ancient Spellcraft Warlock settings are invalid");
+    }
+
+    static boolean matchesArtifact(ModContainer mod) throws IOException {
+        return QUALIFIED_ARTIFACT.equals(Files.asByteSource(mod.getSource()).hash(Hashing.sha256()));
     }
 }

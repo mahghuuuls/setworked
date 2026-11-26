@@ -3,6 +3,7 @@ package com.mahghuuuls.setworked.integration;
 import com.mahghuuuls.setworked.compat.setworks.SetworksBridge;
 import com.mahghuuuls.setworked.integration.mocreatures.MoCreaturesSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import com.mahghuuuls.setworked.network.ModeMessage;
 import com.mahghuuuls.setworks.api.RegistrationResult;
@@ -20,6 +21,7 @@ public final class ServerIntegrations {
     private final Map<IntegrationSet, IntegrationMode> configured = new HashMap<>();
     private final Map<IntegrationSet, SourceReadiness> readySources = new HashMap<>();
     private final Set<IntegrationSet> registered = new HashSet<>();
+    private JewelsSource liveJewels;
 
     public ServerIntegrations(File file) {
         Configuration configuration = new Configuration(file);
@@ -40,6 +42,8 @@ public final class ServerIntegrations {
         Map<String, Function<IntegrationSet, SourceReadiness>> sources = new HashMap<>();
         sources.put(ScorpionSet.SOURCE, MoCreaturesSource.open()::readiness);
         sources.put(WizardrySource.SOURCE, WizardrySource.open()::readiness);
+        JewelsSource jewels = JewelsSource.open();
+        sources.put(JewelsSource.MOD_ID, set -> jewels.readiness());
         for (IntegrationSet set : IntegrationCatalog.ALL) {
             IntegrationMode mode = configured.get(set);
             SourceReadiness source = sources.get(set.source()).apply(set);
@@ -59,6 +63,19 @@ public final class ServerIntegrations {
                 continue;
             }
 
+            if (set == JewelsSource.SET) {
+                if (!SetworksBridge.supportsJewelsEvaluation()) {
+                    diagnostics.skip(set, "the Setworks Jewels evaluation hooks could not be verified");
+                    continue;
+                }
+                RegistrationResult locations = SetworksBridge.registerJewelsLocations(jewels);
+                if (!locations.isOk()) {
+                    diagnostics.skip(set, "Setworks could not register Jewels accessory locations: " + locations.message());
+                    continue;
+                }
+                liveJewels = jewels;
+            }
+
             if (source.presentation() != SourcePresentation.UNAVAILABLE) {
                 readySources.put(set, source);
             } else {
@@ -75,6 +92,7 @@ public final class ServerIntegrations {
     }
 
     public ModeMessage freeze(boolean bridgeReady) {
+        SetworksBridge.bindFinalJewels(liveJewels);
         Map<String, IntegrationPolicy> policies = new HashMap<>();
         for (IntegrationSet set : IntegrationCatalog.ALL) {
             boolean verified = registered.contains(set) && SetworksBridge.eligible(set);

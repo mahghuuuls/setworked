@@ -1,32 +1,235 @@
 package com.mahghuuuls.setworked.compat.setworks;
 
+import com.google.common.hash.HashCode;
+import com.mahghuuuls.setworked.compat.setworks.mixin.JewelsEvaluatorMixin;
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
+import com.mahghuuuls.setworks.api.BonusBuilder;
+import com.mahghuuuls.setworks.api.BonusState;
+import com.mahghuuuls.setworks.api.ILocation;
+import com.mahghuuuls.setworks.api.DefinitionSource;
+import com.mahghuuuls.setworks.api.PieceBuilder;
+import com.mahghuuuls.setworks.api.SetBuilder;
+import com.mahghuuuls.setworks.api.SlotStack;
 import com.mahghuuuls.setworks.api.definition.BonusDefinition;
+import com.mahghuuuls.setworks.api.definition.ConditionSpec;
+import com.mahghuuuls.setworks.api.definition.EffectSpec;
+import com.mahghuuuls.setworks.api.definition.PieceDefinition;
 import com.mahghuuuls.setworks.api.definition.SetDefinition;
 import com.mahghuuuls.setworks.api.definition.SetRequirement;
+import com.mahghuuuls.setworks.core.definition.DefinitionRegistry;
+import com.mahghuuuls.setworks.core.definition.ValidationContext;
+import com.mahghuuuls.setworks.core.definition.ValidationReport;
+import com.mahghuuuls.setworks.core.eval.ConditionEvaluator;
+import com.mahghuuuls.setworks.core.eval.EvaluationInput;
+import com.mahghuuuls.setworks.core.eval.Evaluator;
+import com.mahghuuuls.setworks.core.eval.PlayerSetState;
+import com.mahghuuuls.setworks.core.location.LocationView;
+import com.mahghuuuls.setworks.core.match.CompiledDefinitions;
 import com.mahghuuuls.setworks.core.match.CompiledSet;
 import com.mahghuuuls.setworks.core.match.ItemView;
 import com.mahghuuuls.setworks.core.match.PieceAssignment;
 import com.mahghuuuls.setworks.core.match.SlotCandidate;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Bootstrap;
+import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
 
 class ArmorEquipmentTest {
+    @Test
+    void liveJewelsAvailabilityInvalidatesRawSlotsAndBlocksAnAuthoredRequirement() throws ReflectiveOperationException {
+        IntegrationSet jewels = JewelsSource.SET;
+        SetDefinition set = SetworksBridge.equipment(jewels);
+        DefinitionSource mod = DefinitionSource.mod("setworked");
+        DefinitionSource script = DefinitionSource.script("fixture.zs", "");
+        assertTrue(SetworksBridge.matchesEquipment(jewels, set, mod));
+        assertFalse(SetworksBridge.matchesEquipment(jewels, set, script));
+        List<PieceDefinition> changedPieces = new ArrayList<>(set.pieces());
+        PieceDefinition ring = changedPieces.get(0);
+        changedPieces.set(0, new PieceDefinition(ring.name(), ring.alternatives(), Collections.singletonList("hotbar")));
+        assertFalse(SetworksBridge.matchesEquipment(jewels, set.withPieces(changedPieces), mod));
+
+        BonusDefinition authored = BonusBuilder.bonus("fixture:haste").requires(jewels.setId(), 2)
+                .description("Fixture authored threshold").build();
+        DefinitionRegistry registry = new DefinitionRegistry();
+        assertTrue(registry.registerSet(set, mod, false).isOk());
+        assertTrue(registry.registerBonus(authored, script, false).isOk());
+        SetDefinition beltSet = SetBuilder.set("fixture:independent_belt").piece(PieceBuilder.piece("stick")
+                .at(JewelsEvaluation.HOOK_BELT).accept("minecraft:stick")).build();
+        assertTrue(registry.registerSet(beltSet, script, false).isOk());
+        ValidationReport report = registry.freeze(new FixtureRegistries());
+        assertFalse(report.hasProblems(), () -> report.lines().toString());
+        CompiledDefinitions definitions = new CompiledDefinitions(registry.definitions());
+        try (JewelsFixture fixture = new JewelsFixture(definitions)) {
+            PlayerSetState empty = PlayerSetState.empty(fixture.player.getUniqueID(), "test");
+            Evaluator.Result active = fixture.evaluate(empty, true, null, fixture.beltItem);
+            assertEquals(2, active.state().sets().get(jewels.setId()).count());
+            assertEquals(1, active.state().sets().get(beltSet.id()).count());
+            assertTrue(active.state().isActive(authored.id()));
+            assertEquals(1, active.transitions().size());
+            assertTrue(active.transitions().get(0).activated());
+
+            Evaluator.Result disabled = fixture.evaluate(active.state(), false, "Ring disabled", fixture.beltItem);
+            assertEquals(Collections.singleton(JewelsEvaluation.HOOK_BELT), fixture.input.changedLocations());
+            assertFalse(disabled.state().sets().containsKey(jewels.setId()));
+            assertEquals(BonusState.MISSING_EQUIPMENT, disabled.state().bonuses().get(authored.id()).state());
+            assertEquals(jewels.setId() + " 0/2", disabled.state().bonuses().get(authored.id()).detail());
+            assertEquals(1, disabled.transitions().size());
+            assertTrue(disabled.transitions().get(0).deactivated());
+            assertSame(active.state().sets().get(beltSet.id()), disabled.state().sets().get(beltSet.id()));
+
+            Evaluator.Result restored = fixture.evaluate(disabled.state(), false, null, fixture.beltItem);
+            assertEquals(Collections.singleton(JewelsEvaluation.HOOK_BELT), fixture.input.changedLocations());
+            assertEquals(2, restored.state().sets().get(jewels.setId()).count());
+            assertTrue(restored.state().isActive(authored.id()));
+            assertEquals(1, restored.transitions().size());
+            assertTrue(restored.transitions().get(0).activated());
+            assertTrue(fixture.input.slots().stream().anyMatch(slot -> "baubles:1".equals(slot.slotKey())));
+            assertTrue(fixture.input.slots().stream().anyMatch(slot -> "baubles:2".equals(slot.slotKey())));
+
+            Evaluator.Result unchanged = fixture.evaluate(restored.state(), false, null, fixture.beltItem);
+            assertTrue(fixture.input.changedLocations().isEmpty());
+            assertTrue(unchanged.transitions().isEmpty());
+            Evaluator.Result changed = fixture.evaluate(unchanged.state(), false, "Ring disabled", ItemStack.EMPTY);
+            assertEquals(0, changed.state().sets().get(beltSet.id()).count());
+            assertFalse(changed.state().sets().containsKey(jewels.setId()));
+        }
+    }
+
+    // Drive the redirect bodies around the real parent evaluator in an ordinary JUnit JVM.
+    private static final class JewelsFixture implements AutoCloseable {
+        private final EntityPlayer player;
+        private final ItemStack beltItem;
+        private final JewelsSource source;
+        private final LocationView view;
+        private final Evaluator evaluator;
+        private final Constructor<JewelsSource.Accessories> observation;
+        private PlayerSetState previous;
+        private EvaluationInput input;
+
+        JewelsFixture(CompiledDefinitions definitions) throws ReflectiveOperationException {
+            Bootstrap.register();
+            player = mock(EntityPlayer.class);
+            when(player.getUniqueID()).thenReturn(UUID.randomUUID());
+            source = mock(JewelsSource.class);
+            observation = JewelsSource.Accessories.class.getDeclaredConstructor(ItemStack.class, ItemStack.class, String.class);
+            observation.setAccessible(true);
+            beltItem = new ItemStack(Items.STICK);
+            Item ring = new Item().setRegistryName(JewelsSource.RING);
+            List<SlotStack> rings = Arrays.asList(new SlotStack("baubles:1", new ItemStack(ring)),
+                    new SlotStack("baubles:2", new ItemStack(ring)));
+            ILocation ringLocation = mock(ILocation.class);
+            when(ringLocation.id()).thenReturn("baubles:ring");
+            when(ringLocation.read(player)).thenReturn(rings);
+            ILocation beltLocation = mock(ILocation.class);
+            when(beltLocation.id()).thenReturn(JewelsEvaluation.HOOK_BELT);
+            when(beltLocation.read(player)).thenAnswer(call -> Collections.singletonList(
+                    new SlotStack("belt", JewelsEvaluation.locations(source, player).hook)));
+            view = new LocationView(Arrays.asList(ringLocation, beltLocation));
+
+            JewelsEvaluatorMixin redirect = new JewelsEvaluatorMixin() {};
+            Method sets = JewelsEvaluatorMixin.class.getDeclaredMethod("setworked$availableSets", CompiledDefinitions.class,
+                    PlayerSetState.class, EvaluationInput.class);
+            Method affected = JewelsEvaluatorMixin.class.getDeclaredMethod("setworked$changedSets", CompiledDefinitions.class,
+                    String.class, PlayerSetState.class, EvaluationInput.class);
+            sets.setAccessible(true);
+            affected.setAccessible(true);
+            CompiledDefinitions intercepted = spy(definitions);
+            doAnswer(call -> sets.invoke(redirect, definitions, previous, input)).when(intercepted).sets();
+            doAnswer(call -> affected.invoke(redirect, definitions, call.getArgument(0), previous, input))
+                    .when(intercepted).setsReferencing(anyString());
+            evaluator = new Evaluator(intercepted, ConditionEvaluator.NONE, 20);
+            JewelsEvaluation.bind(source);
+        }
+
+        Evaluator.Result evaluate(PlayerSetState previous, boolean rebuild, String failure, ItemStack belt)
+                throws ReflectiveOperationException {
+            when(source.readAccessories(player)).thenReturn(observation.newInstance(belt, ItemStack.EMPTY, failure));
+            this.previous = previous;
+            Set<String> changed = JewelsEvaluation.scan(view, player, previous);
+            input = new EvaluationInput(view.candidates(), changed, rebuild, 0, false, false, player);
+            try {
+                return evaluator.evaluate(previous, input);
+            } finally {
+                JewelsEvaluation.clearScan();
+            }
+        }
+
+        @Override
+        public void close() {
+            JewelsEvaluation.clearScan();
+            JewelsEvaluation.bind(null);
+        }
+    }
+
+    @Test
+    void bothInstalledHooksAreRequiredForJewelsAdmission() {
+        HashCode pinned = HashCode.fromString("3e146a8237a6e8bd2224aef666ce012db87467f7d201d291519fb18bf1e1d6a2");
+        assertTrue(SetworksBridge.supportsJewelsEvaluation(pinned, TrackerHook.class, EvaluationHook.class));
+        assertFalse(SetworksBridge.supportsJewelsEvaluation(pinned, Object.class, EvaluationHook.class));
+        assertFalse(SetworksBridge.supportsJewelsEvaluation(pinned, TrackerHook.class, Object.class));
+        assertFalse(SetworksBridge.supportsJewelsEvaluation(HashCode.fromInt(0), TrackerHook.class, EvaluationHook.class));
+    }
+
+    private static final class TrackerHook implements JewelsEvaluation.ScanHookInstalled {}
+    private static final class EvaluationHook implements JewelsEvaluation.EvaluationHookInstalled {}
+
+    private static final class FixtureRegistries implements ValidationContext {
+        @Override public boolean itemExists(String id) { return id.startsWith("ancientspellcraft:") || "minecraft:stick".equals(id); }
+        @Override public boolean locationExists(String id) { return true; }
+        @Override public boolean oreHasEntries(String name) { return false; }
+        @Override public boolean effectKindExists(String id) { return false; }
+        @Override public String effectProblem(EffectSpec effect) { return null; }
+        @Override public boolean conditionKindExists(String id) { return false; }
+        @Override public String conditionProblem(ConditionSpec condition) { return null; }
+        @Override public boolean exactNbtParses(String text) { return false; }
+    }
+
+    @Test
+    void jewelledLocationsCountEachPhysicalRingAndEachDistinctExtraOnce() {
+        IntegrationSet jewels = JewelsSource.SET;
+        SetDefinition definition = SetworksBridge.equipment(jewels);
+        assertSame(jewels, IntegrationCatalog.forItem(new ResourceLocation(JewelsSource.AMULET)));
+        assertEquals(2, SetworksBridge.mirrorBonus(jewels).requirementFor(jewels.setId()).effectiveThreshold(definition));
+        CompiledSet compiled = new CompiledSet(definition);
+        SlotCandidate left = item("baubles:ring", "baubles:1", JewelsSource.RING);
+        SlotCandidate right = item("baubles:ring", "baubles:2", JewelsSource.RING);
+        SlotCandidate hook = item("setworked:jewels_hook_belt", JewelsSource.RING);
+        SlotCandidate stored = item("setworked:jewels_stored_artefact", JewelsSource.RING);
+        assertEquals(1, PieceAssignment.assign(compiled, Collections.singletonList(left)).size());
+        assertEquals(4, PieceAssignment.assign(compiled, Arrays.asList(left, right, hook, stored,
+                item("mainhand", JewelsSource.RING))).size());
+    }
+
     @ParameterizedTest
     @CsvSource({
             "setworked:mocreatures_scorpion_earth,dirt,setworked:mocreatures_scorpion_earth_speed,1",
@@ -127,7 +330,11 @@ class ArmorEquipmentTest {
     }
 
     private static SlotCandidate item(String slot, String id) {
-        return new SlotCandidate(slot, slot, new ItemView() {
+        return item(slot, slot, id);
+    }
+
+    private static SlotCandidate item(String slot, String key, String id) {
+        return new SlotCandidate(slot, key, new ItemView() {
             @Override
             public String registryName() {
                 return id.indexOf(':') >= 0 ? id : "mocreatures:" + id;

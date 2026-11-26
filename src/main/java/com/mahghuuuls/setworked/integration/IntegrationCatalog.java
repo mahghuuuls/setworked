@@ -1,8 +1,8 @@
 package com.mahghuuuls.setworked.integration;
 
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
-import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.util.ResourceLocation;
 
 import java.util.ArrayList;
@@ -21,15 +21,15 @@ public final class IntegrationCatalog {
         List<IntegrationSet> sets = new ArrayList<>(ScorpionSet.ALL);
         sets.addAll(WizardrySource.SAGE_SETS);
         sets.addAll(WizardrySource.WARLOCK_SETS);
+        sets.add(JewelsSource.SET);
         ALL = Collections.unmodifiableList(sets);
 
         for (IntegrationSet set : ALL) {
             if (SETS.put(set.setId(), set) != null || BONUSES.put(set.bonusId(), set) != null) {
                 throw new IllegalStateException("Duplicate integration ID for " + set.setId());
             }
-            for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
-                ResourceLocation item = set.item(slot);
-                if (item != null && ITEMS.put(item, set) != null) {
+            for (ResourceLocation item : set.itemIds()) {
+                if (ITEMS.put(item, set) != null) {
                     throw new IllegalStateException("Duplicate integration item " + item);
                 }
             }

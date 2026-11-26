@@ -2,6 +2,7 @@ package com.mahghuuuls.setworked.mixin;
 
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.JawmsSource;
+import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
@@ -15,7 +16,6 @@ import zone.rong.mixinbooter.ILateMixinLoader;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public final class TooltipMixins implements ILateMixinLoader {
@@ -29,11 +29,14 @@ public final class TooltipMixins implements ILateMixinLoader {
 
     @Override
     public List<String> getMixinConfigs() {
-        if (!FMLLaunchHandler.side().isClient()) {
-            return Collections.emptyList();
-        }
-
         List<String> configs = new ArrayList<>();
+        boolean jewels = sourceSupported(JewelsSource.ITEM_CLASS, 3);
+        if (jewels && jewelsParentSupported()) {
+            configs.add("mixins.setworked.jewels-evaluation.json");
+        }
+        if (!FMLLaunchHandler.side().isClient()) {
+            return configs;
+        }
         if (parentSupported()) {
             configs.add("mixins.setworked.parent.json");
             if (sourceSupported(ScorpionSet.ARMOR_CLASS, 10)) {
@@ -45,8 +48,27 @@ public final class TooltipMixins implements ILateMixinLoader {
                     configs.add("mixins.setworked.jawms.json");
                 }
             }
+            if (jewels
+                    && hasCallShape(JewelsSource.ITEM_CLASS, "func_77624_a", "addInformation", SOURCE_TOOLTIP,
+                    Opcodes.INVOKEINTERFACE, "java/util/List", "size", "()I", 1)) {
+                configs.add("mixins.setworked.jewels.json");
+            }
         }
         return configs;
+    }
+
+    private static boolean jewelsParentSupported() {
+        String base = "com/mahghuuuls/setworks/core/";
+        String scan = "(Lnet/minecraft/entity/player/EntityPlayer;)Ljava/util/Set;";
+        String evaluate = "(L" + base + "eval/PlayerSetState;L" + base
+                + "eval/EvaluationInput;)L" + base + "eval/Evaluator$Result;";
+        return hasCallShape(JewelsEvaluationPlugin.TRACKER, "onPlayerTick", null,
+                "(Lnet/minecraftforge/fml/common/gameevent/TickEvent$PlayerTickEvent;)V",
+                Opcodes.INVOKEVIRTUAL, base + "location/LocationView", "scan", scan, 1)
+                && hasCallShape(JewelsEvaluationPlugin.EVALUATOR, "evaluate", null, evaluate,
+                Opcodes.INVOKEVIRTUAL, base + "match/CompiledDefinitions", "sets", "()Ljava/util/Collection;", 3)
+                && hasCallShape(JewelsEvaluationPlugin.EVALUATOR, "evaluate", null, evaluate, Opcodes.INVOKEVIRTUAL,
+                base + "match/CompiledDefinitions", "setsReferencing", "(Ljava/lang/String;)Ljava/util/List;", 1);
     }
 
     public static boolean parentSupported() {

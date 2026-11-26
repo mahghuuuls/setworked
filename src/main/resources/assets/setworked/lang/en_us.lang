@@ -24,3 +24,6 @@ setworked.ebwizardry_warlock_healing.name=Healing Warlock Armor
 setworked.ebwizardry_warlock.speed=20%% faster movement while all four pieces have mana
 setworked.ebwizardry_warlock.potency=%s percentage points of potency for nonmatching spells while all four pieces have mana
 setworked.ebwizardry_warlock.potency_neutral=%s percentage points of potency, including for Magic spells, while all four pieces have mana
+setworked.ancientspellcraft_jewels_of_power.name=Jewels of Power
+setworked.ancientspellcraft_jewels_of_power.potency=+5 percentage points of spell potency per active Jewel after the first
+setworked.ancientspellcraft_jewels_of_power.total=+%s percentage points of spell potency

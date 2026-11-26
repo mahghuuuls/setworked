@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "compatibilityLevel": "JAVA_8",
+  "package": "com.mahghuuuls.setworked.mixin.client",
+  "client": [
+    "JewelsTooltipMixin",
+    "JewelsSnapshotMixin",
+    "JewelsStateMixin"
+  ]
+}

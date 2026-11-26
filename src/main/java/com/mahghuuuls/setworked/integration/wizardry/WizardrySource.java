@@ -58,7 +58,7 @@ public final class WizardrySource {
         return new WizardrySource(artifact, sageProvider(jawmsLoaded, jawmsQualified), warlock);
     }
 
-    private static SourceReadiness verifyArtifact() {
+    static SourceReadiness verifyArtifact() {
         ModContainer mod = Loader.instance().getIndexedModList().get(SOURCE);
         if (mod == null) {
             return SourceReadiness.ABSENT;

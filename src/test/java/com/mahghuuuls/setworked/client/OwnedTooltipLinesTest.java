@@ -46,6 +46,22 @@ class OwnedTooltipLinesTest {
         assertEquals(before, tooltip);
     }
 
+    @Test
+    void removesAdvancedJewelsGroupWithTwoIdenticalRingNames() {
+        String firstRing = new String("Ring of Power");
+        String secondRing = new String("Ring of Power");
+        OwnedTooltipLines group = new OwnedTooltipLines(lines(heading, bonus, firstRing, secondRing), 2);
+        List<String> tooltip = lines("Independent effect", heading, bonus, firstRing, secondRing, "Item ID");
+        assertEquals(2, group.activeJewels());
+        assertTrue(group.remove(tooltip));
+        assertEquals(lines("Independent effect", "Item ID"), tooltip);
+
+        tooltip = lines(heading, bonus, firstRing, "Inserted", secondRing, "Item ID");
+        List<String> before = new ArrayList<>(tooltip);
+        assertFalse(group.remove(tooltip));
+        assertEquals(before, tooltip);
+    }
+
     private static List<String> lines(String... values) {
         return new ArrayList<>(Arrays.asList(values));
     }

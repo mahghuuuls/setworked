@@ -8,6 +8,7 @@ import com.mahghuuuls.setworked.integration.SkipLog;
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.SourcePresentation;
+import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworks.client.ClientConfig;
 import com.mahghuuuls.setworks.client.ClientStore;
 import com.mahghuuuls.setworks.client.TooltipRenderer;
@@ -83,6 +84,16 @@ public final class TooltipCoordinator {
             localizedDefault = WarlockDescription.format(source, sourcePolicy.warlockPotency());
         }
         OwnedTooltipLines owned = SourceCapture.take(stack, lines, expected);
+        if (source == JewelsSource.SET && sourcePolicy != null && sourcePolicy.canRemoveOriginal()) {
+            int matched = ClientHooks.currentJewelsCount();
+            providerReady = matched >= 0 && owned != null && owned.activeJewels() == matched;
+            if (providerReady && matched >= source.activationThreshold()) {
+                localizedDefault = I18n.format("setworked.ancientspellcraft_jewels_of_power.total", JewelsSource.potencyPoints(matched));
+            } else if (matched >= 0 && !providerReady
+                    && (showParent || sourcePolicy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY)) {
+                diagnostics.skip(source, "the native Jewels count and current Setworks equipment could not be matched");
+            }
+        }
         if (showParent && request != null && request.event.get() == event) {
             for (IntegrationSet set : request.sets) {
                 boolean sourceMatches = set == source;

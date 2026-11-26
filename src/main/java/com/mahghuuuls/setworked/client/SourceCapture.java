@@ -5,6 +5,7 @@ import com.mahghuuuls.setworked.integration.IntegrationSet;
 import net.minecraft.item.ItemStack;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -36,6 +37,16 @@ public final class SourceCapture {
         return capture != null && capture.list.get() == lines ? capture.set : null;
     }
 
+    public static void beginJewels(ItemStack stack, List<String> lines, Object sourceItem, String source,
+                                   int activeCount, int lineCount) {
+        begin(stack, lines, sourceItem, source);
+        Capture capture = CURRENT.get();
+        if (capture != null) {
+            capture.activeJewels = activeCount;
+            capture.jewelsLines = lineCount;
+        }
+    }
+
     public static void recordJawmsInsertion(List<String> lines, String heading, String replacement) {
         Capture capture = CURRENT.get();
         if (capture != null && capture.list.get() == lines && heading.equals(capture.heading)) {
@@ -49,6 +60,9 @@ public final class SourceCapture {
         CURRENT.remove();
         if (capture == null || capture.item.get() != stack || capture.list.get() != lines) {
             return null;
+        }
+        if (capture.activeJewels >= 0) {
+            return capture.ownedJewels();
         }
         return expectedJawmsLine == null ? capture.ownedPair() : capture.ownedJawmsPair(lines, expectedJawmsLine);
     }
@@ -66,6 +80,9 @@ public final class SourceCapture {
         private String bonus;
         private String jawmsLine;
         private int jawmsInsertions;
+        private int activeJewels = -1;
+        private int jewelsLines;
+        private List<String> ownedJewels;
 
         Capture(ItemStack stack, List<String> lines, IntegrationSet set) {
             item = new WeakReference<>(stack);
@@ -75,6 +92,12 @@ public final class SourceCapture {
 
         void record(Object line) {
             count++;
+            if (activeJewels >= 0 && line instanceof String) {
+                if (ownedJewels == null) {
+                    ownedJewels = new ArrayList<>();
+                }
+                ownedJewels.add((String) line);
+            }
             if (line instanceof String) {
                 if (count == 1) {
                     heading = (String) line;
@@ -82,6 +105,11 @@ public final class SourceCapture {
                     bonus = (String) line;
                 }
             }
+        }
+
+        private OwnedTooltipLines ownedJewels() {
+            return ownedJewels != null && count == jewelsLines && ownedJewels.size() == jewelsLines
+                    ? new OwnedTooltipLines(ownedJewels, activeJewels) : null;
         }
 
         OwnedTooltipLines ownedPair() {
