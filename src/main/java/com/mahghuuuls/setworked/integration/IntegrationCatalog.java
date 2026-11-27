@@ -25,7 +25,11 @@ public final class IntegrationCatalog {
         sets.addAll(WizardrySource.WARLOCK_SETS);
         sets.addAll(WizardrySource.BATTLEMAGE_SETS);
         sets.add(JewelsSource.SET);
+        sets.add(AetherSource.NEPTUNE);
         sets.add(AetherSource.GRAVITITE);
+        sets.add(AetherSource.PHOENIX);
+        sets.add(AetherSource.OBSIDIAN);
+        sets.add(AetherSource.VALKYRIE);
         sets.add(CqrSource.SPIDER);
         sets.add(CqrSource.BULL);
         sets.add(CqrSource.SLIME);

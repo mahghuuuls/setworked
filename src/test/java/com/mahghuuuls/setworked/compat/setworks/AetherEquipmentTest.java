@@ -13,11 +13,15 @@ import com.mahghuuuls.setworks.core.match.ItemView;
 import com.mahghuuuls.setworks.core.match.PieceAssignment;
 import com.mahghuuuls.setworks.core.match.SlotCandidate;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Properties;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,6 +53,44 @@ class AetherEquipmentTest {
                 AetherSource.RING_LOCATION));
         assertSame(GRAVITITE, IntegrationCatalog.forBonus("setworked:aether_legacy_gravitite_jump"));
         assertSame(GRAVITITE, IntegrationCatalog.forBonus("setworked:aether_legacy_gravitite_fall_immunity"));
+    }
+
+    @Test
+    void remainingAetherSetsBindExactGearAndLocalizedMirrorIds() throws IOException {
+        Properties english = new Properties();
+        try (InputStream translations = getClass().getResourceAsStream("/assets/setworked/lang/en_us.lang")) {
+            english.load(translations);
+        }
+
+        assertArmorContract(english, "neptune", "liquid_movement");
+        assertArmorContract(english, "phoenix", "fire_immunity", "liquid_movement");
+        assertArmorContract(english, "obsidian", "damage_reduction");
+        assertArmorContract(english, "valkyrie", "flight", "fall_immunity");
+    }
+
+    private static void assertArmorContract(Properties english, String family, String... effects) {
+        String id = "setworked:aether_legacy_" + family;
+        IntegrationSet set = IntegrationCatalog.forSet(id);
+        assertEquals(AetherSource.MOD_ID, set.source());
+        assertTrue(set.additiveHover());
+        assertTrue(english.containsKey(set.titleKey()));
+        assertEquals(effects.length, set.mirrors().size());
+        for (String effect : effects) {
+            String bonusId = id + "_" + effect;
+            assertSame(set, IntegrationCatalog.forBonus(bonusId));
+            assertTrue(english.containsKey(set.mirrors().get(bonusId)));
+        }
+
+        for (String part : Arrays.asList("helmet", "chestplate", "leggings", "boots", "gloves")) {
+            assertSame(set, IntegrationCatalog.forItem(new ResourceLocation(AetherSource.MOD_ID, family + "_" + part)));
+        }
+        for (String location : Arrays.asList(AetherSource.NATIVE_LOCATION, AetherSource.RING_LOCATION)) {
+            SetDefinition definition = SetworksBridge.equipment(set, location);
+            assertEquals(id, definition.id().toString());
+            assertEquals(5, definition.pieces().size());
+            assertEquals(Collections.singletonList(location), definition.piece("glove").locations());
+            assertTrue(SetworksBridge.matchesEquipment(set, definition, DefinitionSource.mod("setworked"), location));
+        }
     }
 
     @Test

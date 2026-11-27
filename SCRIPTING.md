@@ -38,13 +38,17 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 | Bull Armor | `setworked:cqrepoured_bull` | `setworked:cqrepoured_bull_sprint_speed` |
 | Slime Armor | `setworked:cqrepoured_slime` | `setworked:cqrepoured_slime_healing_slime` |
 | Tortoiseshell Armor | `setworked:cqrepoured_turtle` | `setworked:cqrepoured_turtle_periodic_heal`, `setworked:cqrepoured_turtle_emergency_recovery` |
+| Neptune Armor | `setworked:aether_legacy_neptune` | `setworked:aether_legacy_neptune_liquid_movement` |
 | Gravitite Armor | `setworked:aether_legacy_gravitite` | `setworked:aether_legacy_gravitite_jump`, `setworked:aether_legacy_gravitite_fall_immunity` |
+| Phoenix Armor | `setworked:aether_legacy_phoenix` | `setworked:aether_legacy_phoenix_fire_immunity`, `setworked:aether_legacy_phoenix_liquid_movement` |
+| Obsidian Armor | `setworked:aether_legacy_obsidian` | `setworked:aether_legacy_obsidian_damage_reduction` |
+| Valkyrie Armor | `setworked:aether_legacy_valkyrie` | `setworked:aether_legacy_valkyrie_flight`, `setworked:aether_legacy_valkyrie_fall_immunity` |
 
 Sage uses the same IDs for the stock mana discount and the JAWMS 1.5.0 efficiency points. Warlock uses the same IDs for the stock movement bonus and the Ancient Spellcraft 1.8.3 potency override. A script that edits a mirror description supplies its own text. The examples below use the Fire Scorpion entries.
 
 Jewels of Power uses classic Baubles 1.5.2, Electroblob's Wizardry 4.3.19, and Ancient Spellcraft 1.8.3. Enable Baubles integration in both source mods and keep the Ring of Power, Amulet of Power, and Orb of Power enabled at startup. Integrated and Hide original only expose the same set ID. Scripts can use a threshold of two to match the first native bonus. Committing a Wizardry setting in a running singleplayer world can suspend and restore the built-in match. While suspended, the native tooltip is preserved. Startup-disabled and the tested Bubbles 2.4.9 and 2.4.10 profiles retain the native presentation.
 
-Gravitite uses The Aether 1.5.4.1 with its native glove slot, or The Aether’s Baubles 2.0.1 with classic Baubles 1.5.2 and the bridge glove type set to RING. Integrated and Hide original only expose the same set ID. A full-set script bonus uses the four armor pieces and Aether’s selected glove. You can change or disable either mirror by its own ID. The Aether applies the jump and fall effects and supplies the Book of Lore. With the tested Bubbles 2.4.10 bridge profile, the built-in Gravitite set and mirrors are unavailable.
+Aether armor sets use The Aether 1.5.4.1 with its native glove slot, or The Aether’s Baubles 2.0.1 with classic Baubles 1.5.2 and the bridge glove type set to RING. Integrated and Hide original only expose the same set ID. A full-set script bonus uses the four armor pieces and Aether’s selected glove. You can change or disable each mirror by its own ID. The Aether applies the native effects and supplies the Book of Lore. With the tested Bubbles 2.4.10 bridge profile, the built-in Aether sets and mirrors are unavailable.
 
 ## Change a mirrored description
 

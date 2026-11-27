@@ -36,7 +36,11 @@ public final class AetherSource {
             "b32010b2f2778aa1188585e7ead91ad46d4cb2c715f9c778a61848ba7fe51f8d");
     private static final int LOGICAL_GLOVE = 6;
     private static final String[] RING_KEYS = {"baubles:1", "baubles:2"};
+    public static final IntegrationSet NEPTUNE = armor("neptune", "liquid_movement");
     public static final IntegrationSet GRAVITITE = armor("gravitite", "jump", "fall_immunity");
+    public static final IntegrationSet PHOENIX = armor("phoenix", "fire_immunity", "liquid_movement");
+    public static final IntegrationSet OBSIDIAN = armor("obsidian", "damage_reduction");
+    public static final IntegrationSet VALKYRIE = armor("valkyrie", "flight", "fall_immunity");
 
     private final Bindings bindings;
     private final SourceReadiness startup;
