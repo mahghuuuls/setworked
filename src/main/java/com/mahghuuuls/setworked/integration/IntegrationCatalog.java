@@ -4,6 +4,7 @@ import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
+import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
@@ -43,6 +44,8 @@ public final class IntegrationCatalog {
         sets.add(EndExpansionSource.CORDIUM);
         sets.add(BetterEndSource.CRYSTALITE);
         sets.add(AncientBeastsSource.SCALE);
+        sets.add(DungeonAdditionsSource.FLAME);
+        sets.add(DungeonAdditionsSource.DRAUGR);
         ALL = Collections.unmodifiableList(sets);
 
         for (IntegrationSet set : ALL) {

@@ -72,3 +72,7 @@ setworked.betterendforge_crystalite.regeneration=Grants Regeneration I
 setworked.ancientbeasts_scale.name=Scale Armor
 setworked.ancientbeasts_scale.hurt_tornadoes=Summons tornadoes when hurt (configured hurt cooldown)
 setworked.ancientbeasts_scale.interact_tornadoes=Sneak and interact with an entity, main hand empty, to summon tornadoes (configured interaction cooldown)
+setworked.da_flame_metal.name=Flame Metal Armor
+setworked.da_flame_metal.fire_resistance=Grants Fire Resistance I
+setworked.da_draugr.name=Frostborn Armor
+setworked.da_draugr.hurt_strength=Taking damage can grant Strength I, with a higher chance at lower health

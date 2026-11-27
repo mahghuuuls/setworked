@@ -6,6 +6,7 @@ import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
+import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
 import com.mahghuuuls.setworked.integration.mocreatures.MoCreaturesSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
@@ -66,6 +67,9 @@ public final class ServerIntegrations {
         SourceReadiness ancientBeasts = AncientBeastsSource.readiness();
         SetworkedMod.side.setAncientBeastsTooltipSource(ancientBeasts.hasVerifiedEquipment());
         sources.put(AncientBeastsSource.MOD_ID, set -> ancientBeasts);
+        DungeonAdditionsSource dungeonAdditions = DungeonAdditionsSource.open();
+        SetworkedMod.side.setDungeonAdditionsTooltipSource(dungeonAdditions.verifiedArtifact());
+        sources.put(DungeonAdditionsSource.MOD_ID, dungeonAdditions::readiness);
         RegistrationResult nativeAetherLocation = null;
         for (IntegrationSet set : IntegrationCatalog.ALL) {
             IntegrationMode mode = configured.get(set);

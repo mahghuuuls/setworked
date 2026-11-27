@@ -23,6 +23,9 @@ public class SideHooks {
     public void setAncientBeastsTooltipSource(boolean verified) {
     }
 
+    public void setDungeonAdditionsTooltipSource(boolean verified) {
+    }
+
     public void receivePolicy(INetHandler connection, ModeMessage policy) {
     }
 }

@@ -6,6 +6,7 @@ import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
+import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworks.api.BonusBuilder;
 import com.mahghuuuls.setworks.api.BonusState;
@@ -67,6 +68,27 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 class ArmorEquipmentTest {
+    @Test
+    void dungeonAdditionsDefinesExactFourPieceAndTwoPieceOutfits() {
+        IntegrationSet flame = DungeonAdditionsSource.FLAME;
+        IntegrationSet draugr = DungeonAdditionsSource.DRAUGR;
+        assertEquals("setworked:da_flame_metal_fire_resistance", flame.bonusId());
+        assertEquals("setworked:da_draugr_hurt_strength", draugr.bonusId());
+        assertSame(flame, IntegrationCatalog.forItem(new ResourceLocation("da:flame_boots")));
+        assertSame(draugr, IntegrationCatalog.forItem(new ResourceLocation("da:draugr_chestplate")));
+        CompiledSet flameGear = new CompiledSet(SetworksBridge.equipment(flame));
+        CompiledSet draugrGear = new CompiledSet(SetworksBridge.equipment(draugr));
+        SlotCandidate helmet = item("head", "da:flame_helmet");
+        SlotCandidate chest = item("chest", "da:flame_chestplate");
+        SlotCandidate legs = item("legs", "da:flame_leggings");
+        SlotCandidate boots = item("feet", "da:flame_boots");
+        assertEquals(4, PieceAssignment.assign(flameGear, Arrays.asList(helmet, chest, legs, boots)).size());
+        assertEquals(3, PieceAssignment.assign(flameGear, Arrays.asList(helmet, chest, legs)).size());
+        assertEquals(2, PieceAssignment.assign(draugrGear, Arrays.asList(item("head", "da:draugr_helmet"),
+                item("chest", "da:draugr_chestplate"), legs, boots)).size());
+        assertEquals(1, PieceAssignment.assign(draugrGear, Arrays.asList(item("head", "da:draugr_helmet"), chest)).size());
+    }
+
     @Test
     void scaleRequiresTheHoodAndChestplateAndPublishesTwoSeparateMirrors() {
         IntegrationSet scale = AncientBeastsSource.SCALE;

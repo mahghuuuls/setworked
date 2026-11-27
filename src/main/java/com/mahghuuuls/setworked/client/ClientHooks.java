@@ -42,6 +42,7 @@ public final class ClientHooks extends SideHooks {
     private static boolean endExpansionTooltipSource;
     private static boolean betterEndTooltipSource;
     private static boolean ancientBeastsTooltipSource;
+    private static boolean dungeonAdditionsTooltipSource;
 
     @Override
     public boolean installClientBridge() {
@@ -78,6 +79,15 @@ public final class ClientHooks extends SideHooks {
     @Override
     public void setAncientBeastsTooltipSource(boolean verified) {
         ancientBeastsTooltipSource = verified;
+    }
+
+    @Override
+    public void setDungeonAdditionsTooltipSource(boolean verified) {
+        dungeonAdditionsTooltipSource = verified;
+    }
+
+    static boolean verifiedDungeonAdditionsTooltipSource() {
+        return dungeonAdditionsTooltipSource;
     }
 
     static boolean verifiedEndExpansionTooltipSource() {

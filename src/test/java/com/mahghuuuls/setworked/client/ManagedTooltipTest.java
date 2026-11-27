@@ -3,6 +3,7 @@ package com.mahghuuuls.setworked.client;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
+import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
@@ -22,6 +23,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ManagedTooltipTest {
@@ -179,6 +181,23 @@ class ManagedTooltipTest {
                 tooltip.finish(lines, owned, current, true, warlock, hostDescription));
         assertEquals(Arrays.asList(WITNESS, "", "§6Neutral Warlock Armor (4/4)",
                 "§a(4) " + hostDescription), lines);
+    }
+
+    @Test
+    void flameMetalReplacesOnlyTheOwnedFireResistanceFragment() {
+        String source = new String("\u00a7cFull set gives Fire Resistance 1 and boosts AOE range by the Sword of Ambition.");
+        OwnedTooltipLines flame = DungeonAdditionsTooltipEvidence.owned(DungeonAdditionsSource.FLAME, source);
+        assertNotNull(flame);
+        List<String> joined = new ArrayList<>(Arrays.asList(WITNESS, source, "Independent attribute"));
+        assertTrue(flame.remove(joined));
+        assertEquals(Arrays.asList(WITNESS, "\u00a7cFull set boosts AOE range by the Sword of Ambition.",
+                "Independent attribute"), joined);
+
+        List<String> ambiguous = new ArrayList<>(Arrays.asList(source, WITNESS, new String(source)));
+        assertFalse(flame.remove(ambiguous));
+        assertEquals(Arrays.asList(source, WITNESS, source), ambiguous);
+        assertNull(DungeonAdditionsTooltipEvidence.owned(DungeonAdditionsSource.FLAME, source + " Extra lore"));
+        assertNull(DungeonAdditionsTooltipEvidence.owned(DungeonAdditionsSource.DRAUGR, source));
     }
 
     @Test
