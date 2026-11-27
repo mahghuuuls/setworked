@@ -7,6 +7,7 @@ import com.mahghuuuls.setworked.compat.setworks.ParentEvaluation;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
+import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.network.ModeMessage;
 import com.mahghuuuls.setworks.client.TooltipHandler;
@@ -38,6 +39,7 @@ public final class ClientHooks extends SideHooks {
     private static boolean jewelsProfileSupported;
     private static boolean cqrTooltipSource;
     private static boolean endExpansionTooltipSource;
+    private static boolean betterEndTooltipSource;
 
     @Override
     public boolean installClientBridge() {
@@ -64,6 +66,11 @@ public final class ClientHooks extends SideHooks {
     @Override
     public void setEndExpansionTooltipSource(boolean verified) {
         endExpansionTooltipSource = verified;
+    }
+
+    @Override
+    public void setBetterEndTooltipSource(boolean verified) {
+        betterEndTooltipSource = verified;
     }
 
     static boolean verifiedEndExpansionTooltipSource() {
@@ -107,19 +114,16 @@ public final class ClientHooks extends SideHooks {
     }
 
     static boolean verifiedAbsent(IntegrationSet set, ItemTooltipEvent event) {
-        return AetherSource.MOD_ID.equals(set.source()) && AetherHover.verifiedAbsent(aetherTooltipSource, event);
-    }
-
-    static final class AetherHover {
-        private AetherHover() {}
-
-        static boolean verifiedAbsent(boolean verifiedSource, ItemTooltipEvent event) {
-            Minecraft minecraft = Minecraft.getMinecraft();
-            // The source profile is qualified in the player inventory and its HEI overlay.
-            return verifiedSource && minecraft.player != null && event.getEntityPlayer() == minecraft.player
-                    && minecraft.currentScreen != null && minecraft.currentScreen.getClass() == GuiInventory.class
-                    && !GuiScreen.isShiftKeyDown() && !GuiScreen.isCtrlKeyDown() && !GuiScreen.isAltKeyDown();
+        boolean localSource = AetherSource.MOD_ID.equals(set.source()) && aetherTooltipSource
+                || set == BetterEndSource.CRYSTALITE && betterEndTooltipSource;
+        if (!localSource) {
+            return false;
         }
+        Minecraft minecraft = Minecraft.getMinecraft();
+        // The source profiles qualify the player's inventory and its HEI overlay.
+        return minecraft.player != null && event.getEntityPlayer() == minecraft.player
+                && minecraft.currentScreen != null && minecraft.currentScreen.getClass() == GuiInventory.class
+                && !GuiScreen.isShiftKeyDown() && !GuiScreen.isCtrlKeyDown() && !GuiScreen.isAltKeyDown();
     }
 
     public static void observeParentSnapshot(NetHandlerPlayClient connection, DisplaySnapshot snapshot) {

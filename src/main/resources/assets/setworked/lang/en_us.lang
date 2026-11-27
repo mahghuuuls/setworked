@@ -67,3 +67,5 @@ setworked.ee_endfall.speed_and_jump=Grants Speed I and Jump Boost I
 setworked.ee_cordium.name=Cordium Armor
 setworked.ee_cordium.haste=Grants Haste I
 setworked.ee_cordium.glowing=Makes nearby non-player creatures glow
+setworked.betterendforge_crystalite.name=Crystalite Armor
+setworked.betterendforge_crystalite.regeneration=Grants Regeneration I

@@ -17,6 +17,9 @@ public class SideHooks {
     public void setEndExpansionTooltipSource(boolean verified) {
     }
 
+    public void setBetterEndTooltipSource(boolean verified) {
+    }
+
     public void receivePolicy(INetHandler connection, ModeMessage policy) {
     }
 }

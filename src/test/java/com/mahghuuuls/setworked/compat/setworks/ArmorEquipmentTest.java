@@ -4,6 +4,7 @@ import com.google.common.hash.HashCode;
 import com.mahghuuuls.setworked.compat.setworks.mixin.ParentEvaluatorMixin;
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworks.api.BonusBuilder;
 import com.mahghuuuls.setworks.api.BonusState;
@@ -65,6 +66,26 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 class ArmorEquipmentTest {
+    @Test
+    void crystaliteMatchesOnlyTheFourExactArmorSlotsAndKeepsTheMirrorInert() {
+        IntegrationSet set = BetterEndSource.CRYSTALITE;
+        SetDefinition equipment = SetworksBridge.equipment(set);
+        CompiledSet compiled = new CompiledSet(equipment);
+        SlotCandidate helmet = item("head", "betterendforge:crystalite_helmet");
+        SlotCandidate chest = item("chest", "betterendforge:crystalite_chestplate");
+        SlotCandidate leggings = item("legs", "betterendforge:crystalite_leggings");
+        SlotCandidate boots = item("feet", "betterendforge:crystalite_boots");
+        assertSame(set, IntegrationCatalog.forItem(new ResourceLocation(leggings.item().registryName())));
+        assertTrue(set.additiveHover());
+        assertEquals(4, PieceAssignment.assign(compiled, Arrays.asList(helmet, chest, leggings, boots)).size());
+        assertEquals(3, PieceAssignment.assign(compiled,
+                Arrays.asList(helmet, chest, leggings, item("feet", "minecraft:diamond_boots"))).size());
+        BonusDefinition mirror = SetworksBridge.mirrorBonus(set);
+        assertEquals("setworked:betterendforge_crystalite_regeneration", mirror.id());
+        assertEquals(4, mirror.requirementFor(set.setId()).effectiveThreshold(equipment));
+        assertTrue(mirror.effects().isEmpty());
+    }
+
     @Test
     void liveJewelsAvailabilityInvalidatesRawSlotsAndBlocksAnAuthoredRequirement() throws ReflectiveOperationException {
         IntegrationSet jewels = JewelsSource.SET;
