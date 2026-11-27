@@ -1,6 +1,6 @@
 # Scripting Setworked
 
-The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2. They use Mo’ Creatures Extended 12.5.1 with `ArmorSetEffects` enabled. Copy the example `.zs` files you want into the `scripts/` directory on the server and each client in the pack, then restart.
+The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2. Copy the `.zs` files for your source profile into the `scripts/` directory on the server and each client in the pack, then restart. The Scorpion examples use Mo’ Creatures Extended 12.5.1 with `ArmorSetEffects` enabled.
 
 | Equipment set | Set ID | Mirrored bonus ID |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 
 Dark and Conqueror's Armor each require only their matching helmet and chestplate. End Fall and Cordium require all four armor pieces. Cordium uses the source item IDs `ee:amber_helmet`, `ee:amber_chestplate`, `ee:amber_leggings`, and `ee:amber_boots`.
 
-Sage uses the same IDs for the stock mana discount and the JAWMS 1.5.0 efficiency points. Warlock uses the same IDs for the stock movement bonus and the Ancient Spellcraft 1.8.3 potency override. A script that edits a mirror description supplies its own text. The examples below use the Fire Scorpion entries.
+Sage uses the same IDs for the stock mana discount and the JAWMS 1.5.0 efficiency points. Warlock uses the same IDs for the stock movement bonus and the Ancient Spellcraft 1.8.3 potency override. A script that edits a mirror description supplies its own text. The examples below use the Fire Scorpion and Fire Sage entries.
 
 Jewels of Power uses classic Baubles 1.5.2, Electroblob's Wizardry 4.3.19, and Ancient Spellcraft 1.8.3. Enable Baubles integration in both source mods and keep the Ring of Power, Amulet of Power, and Orb of Power enabled at startup. Integrated and Hide original only expose the same set ID. Scripts can use a threshold of two to match the first native bonus. Committing a Wizardry setting in a running singleplayer world can suspend and restore the built-in match. While suspended, the native tooltip is preserved. Startup-disabled and the tested Bubbles 2.4.9 and 2.4.10 profiles retain the native presentation.
 
@@ -73,3 +73,11 @@ Copy [add-fire-haste.zs](examples/crafttweaker/add-fire-haste.zs) and replace `e
 To supply the Fire tooltip with the pack’s authored bonus, use `add-fire-haste.zs` by itself and set the Fire entry under `integrations` in `config/setworked.cfg` to `Hide original only`. Change the dedicated server’s copy for multiplayer, then restart. The Fire set ID and four armor requirements remain available to scripts. With `ArmorSetEffects` enabled, Setworked suppresses the original combined tooltip when it can identify the source lines safely. Mo’ Creatures still governs the original gameplay effect.
 
 `Disabled` keeps the native tooltip and makes Setworked's set and mirror registrations unavailable for that variant. Each variant has its own setting.
+
+## Replace a mirrored bonus
+
+These examples use `Integrated` and replace one mirror under its existing ID. The source mod continues to apply its native bonus.
+
+- Fire Sage with JAWMS 1.5.0 grants an authored Night Vision I effect when the entire Fire Sage set is worn. [replace-fire-sage.zs](examples/crafttweaker/replace-fire-sage.zs)
+- Jewels of Power with classic Baubles 1.5.2 grants an authored Haste I effect with two or more eligible pieces. [replace-jewels-potency.zs](examples/crafttweaker/replace-jewels-potency.zs)
+- Gravitite with the verified native glove or classic RING profile grants an authored Night Vision I effect when all five pieces match. Only the jump mirror uses the new authored description. [replace-gravitite-jump.zs](examples/crafttweaker/replace-gravitite-jump.zs)
