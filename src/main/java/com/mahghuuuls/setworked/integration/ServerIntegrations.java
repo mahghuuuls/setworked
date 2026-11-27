@@ -19,6 +19,7 @@ import com.mahghuuuls.setworks.api.RegistrationResult;
 import net.minecraftforge.common.config.Configuration;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -136,8 +137,9 @@ public final class ServerIntegrations {
             } else {
                 diagnostics.skip(set, source.reason());
             }
-            boolean mirror = mode == IntegrationMode.INTEGRATED && readySources.containsKey(set);
-            RegistrationResult result = SetworksBridge.register(set, mirror, aetherSet ? aether.location() : null);
+            Set<String> mirrors = mode == IntegrationMode.INTEGRATED
+                    ? source.presentation().applicableMirrors(set) : Collections.emptySet();
+            RegistrationResult result = SetworksBridge.register(set, mirrors, aetherSet ? aether.location() : null);
             if (result.isOk()) {
                 registered.add(set);
             } else {

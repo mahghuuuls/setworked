@@ -48,7 +48,9 @@ final class ManagedTooltip {
         } else if (authorized && state.allSatisfiedPieces().containsKey(set.setId())) {
             DisplaySnapshot display = localizedDefault != null && !authored
                     ? withDefaultDescription(set, localizedDefault) : snapshot;
-            if (hasUsableReplacement(display, set)) {
+            Set<String> applicable = policy.presentation().applicableMirrors(set);
+            display = withoutInapplicableMirrors(display, set, policy, applicable);
+            if (hasUsableReplacement(display, set, applicable)) {
                 List<String> rendered = render(display, set);
                 if (!rendered.isEmpty() && owned != null && owned.remove(lines)) {
                     lines.addAll(rendered);
@@ -146,9 +148,18 @@ final class ManagedTooltip {
 
     private static DisplaySnapshot withoutDefaultMirrors(DisplaySnapshot snapshot, IntegrationSet set,
                                                           IntegrationPolicy policy) {
+        return withoutInapplicableMirrors(snapshot, set, policy, Collections.emptySet());
+    }
+
+    private static DisplaySnapshot withoutInapplicableMirrors(DisplaySnapshot snapshot, IntegrationSet set,
+                                                               IntegrationPolicy policy, Set<String> applicable) {
+        if (applicable.containsAll(set.mirrors().keySet())) {
+            return snapshot;
+        }
         List<DisplaySnapshot.BonusDisplay> filtered = null;
         for (DisplaySnapshot.BonusDisplay bonus : snapshot.bonuses()) {
-            if (set.mirrors().containsKey(bonus.id()) && (policy == null || !policy.authoredMirror(set, bonus.id()))) {
+            if (set.mirrors().containsKey(bonus.id()) && !applicable.contains(bonus.id())
+                    && (policy == null || !policy.authoredMirror(set, bonus.id()))) {
                 if (filtered == null) {
                     filtered = new ArrayList<>(snapshot.bonuses());
                 }
@@ -190,9 +201,9 @@ final class ManagedTooltip {
         return snapshot;
     }
 
-    private boolean hasUsableReplacement(DisplaySnapshot display, IntegrationSet set) {
-        // The native contribution can only be withdrawn when the entire group can be shown.
-        for (String id : set.mirrors().keySet()) {
+    private boolean hasUsableReplacement(DisplaySnapshot display, IntegrationSet set, Set<String> applicable) {
+        // The native contribution can only be withdrawn when every applicable effect can be shown.
+        for (String id : applicable) {
             boolean visible = false;
             for (DisplaySnapshot.BonusDisplay bonus : display.bonuses()) {
                 if (bonus.id().equals(id) && bonus.displayedUnder(set.setId())) {
@@ -204,7 +215,7 @@ final class ManagedTooltip {
                 return false;
             }
         }
-        return true;
+        return !applicable.isEmpty();
     }
 
     private List<String> render(DisplaySnapshot selected, IntegrationSet set) {

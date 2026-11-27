@@ -34,6 +34,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 public final class SetworksBridge {
@@ -46,12 +47,15 @@ public final class SetworksBridge {
     private SetworksBridge() {
     }
 
-    public static RegistrationResult register(IntegrationSet set, boolean mirror, String accessoryLocation) {
+    public static RegistrationResult register(IntegrationSet set, Set<String> mirrors, String accessoryLocation) {
         RegistrationResult result = SetworksApi.registerSet(equipment(set, accessoryLocation), OWNER);
-        if (!result.isOk() || !mirror) {
+        if (!result.isOk()) {
             return result;
         }
         for (Map.Entry<String, String> entry : set.mirrors().entrySet()) {
+            if (!mirrors.contains(entry.getKey())) {
+                continue;
+            }
             result = SetworksApi.registerBonus(mirrorBonus(set, entry.getKey(), entry.getValue()), OWNER);
             if (!result.isOk()) {
                 return result;

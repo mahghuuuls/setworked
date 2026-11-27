@@ -198,20 +198,66 @@ class ManagedTooltipTest {
     }
 
     @Test
-    void flameMetalReplacesOnlyTheOwnedFireResistanceFragment() {
+    void flameMetalConsumesTheOwnedCombinedLine() {
         String source = new String("\u00a7cFull set gives Fire Resistance 1 and boosts AOE range by the Sword of Ambition.");
         OwnedTooltipLines flame = DungeonAdditionsTooltipEvidence.owned(DungeonAdditionsSource.FLAME, source);
         assertNotNull(flame);
         List<String> joined = new ArrayList<>(Arrays.asList(WITNESS, source, "Independent attribute"));
         assertTrue(flame.remove(joined));
-        assertEquals(Arrays.asList(WITNESS, "\u00a7cFull set boosts AOE range by the Sword of Ambition.",
-                "Independent attribute"), joined);
+        assertEquals(Arrays.asList(WITNESS, "Independent attribute"), joined);
 
         List<String> ambiguous = new ArrayList<>(Arrays.asList(source, WITNESS, new String(source)));
         assertFalse(flame.remove(ambiguous));
         assertEquals(Arrays.asList(source, WITNESS, source), ambiguous);
         assertNull(DungeonAdditionsTooltipEvidence.owned(DungeonAdditionsSource.FLAME, source + " Extra lore"));
         assertNull(DungeonAdditionsTooltipEvidence.owned(DungeonAdditionsSource.DRAUGR, source));
+    }
+
+    @Test
+    void flameMetalUsesOnlyTheApplicableNativeGroupAndKeepsAuthoredFire() {
+        IntegrationSet flame = DungeonAdditionsSource.FLAME;
+        String source = new String("\u00a7cFull set gives Fire Resistance 1 and boosts AOE range by the Sword of Ambition.");
+        OwnedTooltipLines owned = DungeonAdditionsTooltipEvidence.owned(flame, source);
+        DisplaySnapshot.SetDisplay set = new DisplaySnapshot.SetDisplay(flame.setId(), "Flame Metal",
+                ThresholdMode.CUMULATIVE, Collections.emptyList());
+        DisplayState state = new DisplayState(Collections.singletonMap(flame.setId(), Collections.emptyList()),
+                Collections.emptySet());
+        DisplaySnapshot.BonusDisplay fire = new DisplaySnapshot.BonusDisplay(flame.bonusId(), "Fire line",
+                false, Collections.singletonMap(flame.setId(), 4));
+        DisplaySnapshot.BonusDisplay range = new DisplaySnapshot.BonusDisplay(DungeonAdditionsSource.FLAME_AMBITION_RANGE,
+                "Range line", false, Collections.singletonMap(flame.setId(), 4));
+        IntegrationPolicy rangeOnly = new IntegrationPolicy(IntegrationMode.INTEGRATED,
+                SourcePresentation.FLAME_AMBITION_ONLY, true, false);
+        IntegrationPolicy authoredFire = new IntegrationPolicy(IntegrationMode.INTEGRATED,
+                SourcePresentation.FLAME_AMBITION_ONLY, true, 1, 0);
+
+        ManagedTooltip both = new ManagedTooltip(
+                new DisplaySnapshot(Collections.singletonList(set), Arrays.asList(fire, range)),
+                state, false, TooltipRenderer.RAW);
+        List<String> lines = new ArrayList<>(Arrays.asList(source, WITNESS));
+        assertEquals(ManagedTooltip.Outcome.REPLACED, both.finish(lines, owned, rangeOnly, true, flame, null));
+        assertEquals(Arrays.asList(WITNESS, "", "\u00a76Flame Metal (0/0)", "\u00a77(4) Range line"), lines);
+
+        lines = new ArrayList<>(Arrays.asList(source, WITNESS));
+        assertEquals(ManagedTooltip.Outcome.REPLACED, both.finish(lines, owned, authoredFire, true, flame, null));
+        assertEquals(Arrays.asList(WITNESS, "", "\u00a76Flame Metal (0/0)", "\u00a77(4) Fire line",
+                "\u00a77(4) Range line"), lines);
+
+        ManagedTooltip missingRange = new ManagedTooltip(
+                new DisplaySnapshot(Collections.singletonList(set), Collections.singletonList(fire)),
+                state, false, TooltipRenderer.RAW);
+        lines = new ArrayList<>(Arrays.asList(source, WITNESS));
+        assertEquals(ManagedTooltip.Outcome.REPLACEMENT_UNAVAILABLE,
+                missingRange.finish(lines, owned, authoredFire, true, flame, null));
+        assertEquals(Arrays.asList(source, WITNESS, "", "\u00a76Flame Metal (0/0)", "\u00a77(4) Fire line"), lines);
+
+        ManagedTooltip missingFire = new ManagedTooltip(
+                new DisplaySnapshot(Collections.singletonList(set), Collections.singletonList(range)),
+                state, false, TooltipRenderer.RAW);
+        lines = new ArrayList<>(Arrays.asList(source, WITNESS));
+        assertEquals(ManagedTooltip.Outcome.REPLACEMENT_UNAVAILABLE,
+                missingFire.finish(lines, owned, INTEGRATED, true, flame, null));
+        assertEquals(Arrays.asList(source, WITNESS), lines);
     }
 
     @Test

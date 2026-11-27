@@ -8,6 +8,9 @@ public final class SourceReadiness {
 
     public static final SourceReadiness JAWMS_ANCIENT_SAGE = new SourceReadiness(true, SourcePresentation.JAWMS_ANCIENT_SAGE, null);
 
+    public static final SourceReadiness FLAME_AMBITION_ONLY =
+            new SourceReadiness(true, SourcePresentation.FLAME_AMBITION_ONLY, null);
+
     private final boolean verifiedEquipment;
     private final SourcePresentation presentation;
     private final String reason;

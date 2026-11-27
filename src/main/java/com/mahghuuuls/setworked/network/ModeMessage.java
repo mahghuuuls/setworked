@@ -17,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class ModeMessage implements IMessage {
-    static final int PROTOCOL = 9;
+    static final int PROTOCOL = 10;
     private static final int STOCK_SOURCE = 1;
     private static final int EQUIPMENT_VERIFIED = 2;
     private static final int AUTHORED_REPLACEMENT = 4;
@@ -25,8 +25,9 @@ public final class ModeMessage implements IMessage {
     private static final int ANCIENT_WARLOCK_SOURCE = 16;
     private static final int SECOND_AUTHORED_MIRROR = 32;
     private static final int JAWMS_ANCIENT_SAGE_SOURCE = 64;
-    private static final int SOURCE_FLAGS = STOCK_SOURCE | JAWMS_SAGE_SOURCE | ANCIENT_WARLOCK_SOURCE | JAWMS_ANCIENT_SAGE_SOURCE;
-    private static final int FLAGS = SOURCE_FLAGS | EQUIPMENT_VERIFIED | AUTHORED_REPLACEMENT | SECOND_AUTHORED_MIRROR;
+    private static final int FLAME_AMBITION_ONLY_SOURCE = 128;
+    private static final int SOURCE_FLAGS = STOCK_SOURCE | JAWMS_SAGE_SOURCE | ANCIENT_WARLOCK_SOURCE
+            | JAWMS_ANCIENT_SAGE_SOURCE | FLAME_AMBITION_ONLY_SOURCE;
     private static final int MAX_ID_LENGTH = 96;
 
     private Map<String, IntegrationPolicy> policies = Collections.emptyMap();
@@ -71,7 +72,7 @@ public final class ModeMessage implements IMessage {
                 int flags = buffer.readUnsignedByte();
                 IntegrationSet set = IntegrationCatalog.forSet(id);
                 if (set == null || decoded.containsKey(id) || modeIndex >= IntegrationMode.values().length
-                        || (flags & ~FLAGS) != 0 || Integer.bitCount(flags & SOURCE_FLAGS) > 1
+                        || Integer.bitCount(flags & SOURCE_FLAGS) > 1
                         || ((flags & SECOND_AUTHORED_MIRROR) != 0 && set.mirrors().size() < 2)
                         || (modeIndex == IntegrationMode.DISABLED.ordinal() && (flags & EQUIPMENT_VERIFIED) != 0)) {
                     return;
@@ -129,6 +130,8 @@ public final class ModeMessage implements IMessage {
                 return SourcePresentation.JAWMS_ANCIENT_SAGE;
             case ANCIENT_WARLOCK_SOURCE:
                 return SourcePresentation.ANCIENT_WARLOCK;
+            case FLAME_AMBITION_ONLY_SOURCE:
+                return SourcePresentation.FLAME_AMBITION_ONLY;
             default:
                 return SourcePresentation.UNAVAILABLE;
         }
@@ -144,6 +147,8 @@ public final class ModeMessage implements IMessage {
                 return JAWMS_ANCIENT_SAGE_SOURCE;
             case ANCIENT_WARLOCK:
                 return ANCIENT_WARLOCK_SOURCE;
+            case FLAME_AMBITION_ONLY:
+                return FLAME_AMBITION_ONLY_SOURCE;
             default:
                 return 0;
         }

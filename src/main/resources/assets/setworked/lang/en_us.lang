@@ -75,6 +75,7 @@ setworked.ancientbeasts_scale.hurt_tornadoes=Summons tornadoes when hurt (config
 setworked.ancientbeasts_scale.interact_tornadoes=Sneak and interact with an entity, main hand empty, to summon tornadoes (configured interaction cooldown)
 setworked.da_flame_metal.name=Flame Metal Armor
 setworked.da_flame_metal.fire_resistance=Grants Fire Resistance I
+setworked.da_flame_metal.ambition_range=Increases the range of the Greatsword of Ambition's area attack
 setworked.da_draugr.name=Frostborn Armor
 setworked.da_draugr.hurt_strength=Taking damage can grant Strength I, with a higher chance at lower health
 setworked.shipwrecks_winslow_diving_suit.name=Diving Suit

@@ -5,6 +5,7 @@ import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.SourcePresentation;
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
+import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import io.netty.buffer.ByteBuf;
@@ -130,6 +131,30 @@ class ModeMessageTest {
     }
 
     @Test
+    void flameApplicabilityRoundTripsIndependentlyOfAuthoredFire() {
+        IntegrationSet flame = DungeonAdditionsSource.FLAME;
+        IntegrationPolicy policy = new IntegrationPolicy(IntegrationMode.INTEGRATED,
+                SourcePresentation.FLAME_AMBITION_ONLY, true, 1, 0);
+        ByteBuf buffer = Unpooled.buffer();
+        try {
+            new ModeMessage(Collections.singletonMap(flame.setId(), policy)).toBytes(buffer);
+            ModeMessage received = new ModeMessage();
+            received.fromBytes(buffer);
+            IntegrationPolicy decoded = received.policyFor(flame);
+            assertTrue(decoded.canRemoveOriginal());
+            assertTrue(decoded.authoredMirror(flame, flame.bonusId()));
+            assertFalse(decoded.authoredMirror(flame, DungeonAdditionsSource.FLAME_AMBITION_RANGE));
+            assertEquals(Collections.singleton(DungeonAdditionsSource.FLAME_AMBITION_RANGE),
+                    decoded.presentation().applicableMirrors(flame));
+        } finally {
+            buffer.release();
+        }
+        reject(packet(ScorpionSet.EARTH.setId(), 0, 130));
+        reject(packet(flame.setId(), 0, 131));
+        reject(packet(flame.setId(), 0, 130).setByte(0, 9));
+    }
+
+    @Test
     void unknownOrInconsistentPacketsCannotAuthorizeRemoval() {
         reject(Unpooled.wrappedBuffer(new byte[] {1, 1}));
         reject(Unpooled.wrappedBuffer(new byte[] {2, 0}));
@@ -186,6 +211,7 @@ class ModeMessageTest {
             assertNull(received.policyFor(ScorpionSet.EARTH));
             assertNull(received.policyFor(WizardrySource.SAGE_NEUTRAL));
             assertNull(received.policyFor(WizardrySource.WARLOCK_NEUTRAL));
+            assertNull(received.policyFor(DungeonAdditionsSource.FLAME));
             assertEquals(0, buffer.readableBytes());
         } finally {
             buffer.release();

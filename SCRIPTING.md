@@ -49,7 +49,7 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 | Cordium Armor | `setworked:ee_cordium` | `setworked:ee_cordium_haste`, `setworked:ee_cordium_glowing` |
 | Crystalite Armor | `setworked:betterendforge_crystalite` | `setworked:betterendforge_crystalite_regeneration` |
 | Scale Armor | `setworked:ancientbeasts_scale` | `setworked:ancientbeasts_scale_hurt_tornadoes`, `setworked:ancientbeasts_scale_interact_tornadoes` |
-| Flame Metal Armor | `setworked:da_flame_metal` | `setworked:da_flame_metal_fire_resistance` |
+| Flame Metal Armor | `setworked:da_flame_metal` | `setworked:da_flame_metal_fire_resistance`, `setworked:da_flame_metal_ambition_range` |
 | Frostborn Armor (Draugr) | `setworked:da_draugr` | `setworked:da_draugr_hurt_strength` |
 | Diving Suit | `setworked:shipwrecks_winslow_diving_suit` | `setworked:shipwrecks_winslow_diving_suit_water_breathing` |
 | Lunar Armor | `setworked:stygian_lunar` | `setworked:stygian_lunar_night_resistance` |
@@ -61,6 +61,8 @@ Sage uses the same IDs for the stock mana discount and the JAWMS 1.5.0 efficienc
 Jewels of Power uses classic Baubles 1.5.2, Electroblob's Wizardry 4.3.19, and Ancient Spellcraft 1.8.3. Enable Baubles integration in both source mods and keep the Ring of Power, Amulet of Power, and Orb of Power enabled at startup. Integrated and Hide original only expose the same set ID. Scripts can use a threshold of two to match the first native bonus. Committing a Wizardry setting in a running singleplayer world can suspend and restore the built-in match. While suspended, the native tooltip is preserved. Startup-disabled and the tested Bubbles 2.4.9 and 2.4.10 profiles retain the native presentation.
 
 Aether armor sets use The Aether 1.5.4.1 with its native glove slot, or The Aether’s Baubles 2.0.1 with classic Baubles 1.5.2 and the bridge glove type set to RING. Integrated and Hide original only expose the same set ID. A full-set script bonus uses the four armor pieces and Aether’s selected glove. You can change or disable each mirror by its own ID. The Aether applies the native effects and supplies the Book of Lore. With the tested Bubbles 2.4.10 bridge profile, the built-in Aether sets and mirrors are unavailable.
+
+Flame Metal keeps the same four-piece set ID when the source Fire Resistance switch is off. The Greatsword of Ambition range mirror remains applicable in Integrated mode.
 
 ## Change a mirrored description
 
