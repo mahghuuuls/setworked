@@ -40,6 +40,7 @@ dependencies {
     runtimeOnly 'com.cleanroommc:osxnarratorblocker:1.0'
 
     implementation(rfg.deobf('curse.maven:setworks-1768283:9434914'))
+    compileOnly('curse.maven:had-enough-items-557549:9641480') { transitive = false }
     runtimeOnly(rfg.deobf('curse.maven:agent-test-toolkit-1643535:9753390'))
 
     // Example - Dependency descriptor:

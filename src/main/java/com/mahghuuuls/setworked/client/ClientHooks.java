@@ -156,10 +156,11 @@ public final class ClientHooks extends SideHooks {
             return false;
         }
         Minecraft minecraft = Minecraft.getMinecraft();
-        // The source profiles qualify the player's inventory and its HEI overlay.
-        return minecraft.player != null && event.getEntityPlayer() == minecraft.player
-                && minecraft.currentScreen != null && minecraft.currentScreen.getClass() == GuiInventory.class
-                && !GuiScreen.isShiftKeyDown() && !GuiScreen.isCtrlKeyDown() && !GuiScreen.isAltKeyDown();
+        if (minecraft.player == null || event.getEntityPlayer() != minecraft.player || minecraft.currentScreen == null
+                || GuiScreen.isShiftKeyDown() || GuiScreen.isCtrlKeyDown() || GuiScreen.isAltKeyDown()) {
+            return false;
+        }
+        return minecraft.currentScreen.getClass() == GuiInventory.class || ChestHover.isChest(minecraft.currentScreen);
     }
 
     public static void observeParentSnapshot(NetHandlerPlayClient connection, DisplaySnapshot snapshot) {

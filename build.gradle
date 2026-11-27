@@ -156,6 +156,9 @@ dependencies {
         testImplementation 'org.junit.jupiter:junit-jupiter:5.7.1'
         testImplementation 'org.mockito:mockito-core:3.12.4'
         testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        // The chest-scope tests load vanilla client classes without starting a display.
+        testRuntimeOnly 'org.lwjgl.lwjgl:lwjgl:2.9.4-nightly-20150209'
+        testRuntimeOnly 'org.lwjgl.lwjgl:lwjgl_util:2.9.4-nightly-20150209'
     }
 }
 

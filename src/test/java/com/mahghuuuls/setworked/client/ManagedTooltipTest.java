@@ -242,6 +242,60 @@ class ManagedTooltipTest {
     }
 
     @Test
+    void chestAdditivePreservesCompetingLinesAndAllowsUnrelatedLore() {
+        IntegrationSet scale = AncientBeastsSource.SCALE;
+        DisplaySnapshot.SetDisplay definition = new DisplaySnapshot.SetDisplay(scale.setId(), "Scale Armor",
+                ThresholdMode.CUMULATIVE, Collections.emptyList());
+        DisplaySnapshot.BonusDisplay bonus = new DisplaySnapshot.BonusDisplay(scale.bonusId(), "Hurt tornadoes",
+                false, Collections.singletonMap(scale.setId(), 2));
+        DisplayState state = new DisplayState(Collections.singletonMap(scale.setId(), Collections.emptyList()),
+                Collections.emptySet());
+        ManagedTooltip tooltip = new ManagedTooltip(new DisplaySnapshot(Collections.singletonList(definition),
+                Collections.singletonList(bonus)), state, false, TooltipRenderer.RAW);
+
+        for (String peer : Arrays.asList("§bScale Armor (2/2)", "§b(8) Hurt tornadoes")) {
+            List<String> original = Arrays.asList(WITNESS, peer);
+            List<String> lines = new ArrayList<>(original);
+            tooltip.appendChestAdditive(lines, INTEGRATED, scale);
+            assertEquals(original, lines);
+        }
+
+        List<String> withLore = new ArrayList<>(Arrays.asList(WITNESS, "§dFiled for the armor museum"));
+        tooltip.appendChestAdditive(withLore, INTEGRATED, scale);
+        assertEquals(Arrays.asList(WITNESS, "§dFiled for the armor museum", "", "§6Scale Armor (0/0)",
+                "§7(2) Hurt tornadoes"), withLore);
+
+        List<String> renamedStack = new ArrayList<>(Collections.singletonList("§oScale Armor"));
+        tooltip.appendChestAdditive(renamedStack, INTEGRATED, scale);
+        assertEquals(Arrays.asList("§oScale Armor", "", "§6Scale Armor (0/0)", "§7(2) Hurt tornadoes"),
+                renamedStack);
+    }
+
+    @Test
+    void chestCompetitionKeepsAnIndependentAuthoredBonusInBothApplicableModes() {
+        IntegrationSet scale = AncientBeastsSource.SCALE;
+        DisplaySnapshot.SetDisplay definition = new DisplaySnapshot.SetDisplay(scale.setId(), "Scale Armor",
+                ThresholdMode.CUMULATIVE, Collections.emptyList());
+        DisplaySnapshot.BonusDisplay mirror = new DisplaySnapshot.BonusDisplay(scale.bonusId(), "Hurt tornadoes",
+                false, Collections.singletonMap(scale.setId(), 2));
+        DisplaySnapshot.BonusDisplay authored = new DisplaySnapshot.BonusDisplay("fixture:authored_haste",
+                "Authored Haste", false, Collections.singletonMap(scale.setId(), 2));
+        DisplayState state = new DisplayState(Collections.singletonMap(scale.setId(), Collections.emptyList()),
+                Collections.emptySet());
+        ManagedTooltip tooltip = new ManagedTooltip(new DisplaySnapshot(Collections.singletonList(definition),
+                Arrays.asList(mirror, authored)), state, false, TooltipRenderer.RAW);
+        List<String> original = Arrays.asList("Desert Robes", "§bScale Armor (1/2)", "§b(2) Hurt tornadoes",
+                "§dFiled for the armor museum");
+        for (IntegrationMode mode : Arrays.asList(IntegrationMode.INTEGRATED, IntegrationMode.HIDE_ORIGINAL_ONLY)) {
+            List<String> lines = new ArrayList<>(original);
+            IntegrationPolicy policy = new IntegrationPolicy(mode, SourcePresentation.STOCK, true, false);
+            tooltip.appendChestAdditive(lines, policy, scale);
+            assertEquals(original, lines.subList(0, 4));
+            assertEquals(Arrays.asList("", "§7(2) Authored Haste"), lines.subList(4, lines.size()));
+        }
+    }
+
+    @Test
     void sourceGroupReplacesOnlyWhenAllNativeMirrorsCanBeRendered() {
         IntegrationSet turtle = CqrSource.TURTLE;
         DisplaySnapshot.SetDisplay set = new DisplaySnapshot.SetDisplay(turtle.setId(), "Tortoiseshell",

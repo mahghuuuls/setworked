@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class TooltipMixins implements ILateMixinLoader {
+    public static final String HEI_GRID = "mezz.jei.gui.overlay.IngredientGrid";
     private static final String PARENT = "com.mahghuuuls.setworks.client.TooltipHandler";
     private static final String RENDERER = "com/mahghuuuls/setworks/client/TooltipRenderer";
     private static final String RENDER = "(Lcom/mahghuuuls/setworks/network/DisplaySnapshot;"
@@ -46,6 +47,10 @@ public final class TooltipMixins implements ILateMixinLoader {
         }
         if (parentSupported()) {
             configs.add("mixins.setworked.parent.json");
+            configs.add("mixins.setworked.chest.json");
+            if (heiHoverSupported()) {
+                configs.add("mixins.setworked.hei-chest.json");
+            }
             if (sourceSupported(ScorpionSet.ARMOR_CLASS, 10)) {
                 configs.add("mixins.setworked.mocreatures.json");
             }
@@ -112,6 +117,15 @@ public final class TooltipMixins implements ILateMixinLoader {
     private static boolean sourceSupported(String owner, int appends) {
         return hasCallShape(owner, "func_77624_a", "addInformation", SOURCE_TOOLTIP,
                 Opcodes.INVOKEINTERFACE, "java/util/List", "add", "(Ljava/lang/Object;)Z", appends);
+    }
+
+    private static boolean heiHoverSupported() {
+        String arguments = "(Lnet/minecraft/client/Minecraft;II";
+        String renderer = "mezz/jei/render/IngredientRenderer";
+        return hasCallShape(HEI_GRID, "drawTooltips", null, arguments + ")V",
+                Opcodes.INVOKEVIRTUAL, renderer, "drawTooltip", arguments + ")V", 1)
+                && hasCallShape(HEI_GRID, "drawTooltips", null, arguments + ")V",
+                Opcodes.INVOKEVIRTUAL, renderer, "drawTooltip", arguments + "Ljava/util/List;)V", 1);
     }
 
     private static boolean jawmsSupported() {

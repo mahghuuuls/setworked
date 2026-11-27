@@ -10,9 +10,15 @@ import net.minecraft.util.text.TextFormatting;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 final class ManagedTooltip {
+    private static final Pattern SET_COUNT = Pattern.compile(" \\(\\d+/\\d+\\)$");
+    private static final Pattern BONUS_THRESHOLD = Pattern.compile("^\\(\\d+\\) ");
+
     static final ManagedTooltip NO_PARENT = new ManagedTooltip(DisplaySnapshot.empty(), DisplayState.empty(),
             false, TooltipRenderer.RAW);
 
@@ -62,8 +68,40 @@ final class ManagedTooltip {
 
     void appendAdditive(List<String> lines, IntegrationPolicy policy, boolean qualifiedHover,
                         boolean currentEquipment, IntegrationSet set) {
-        if (policy == null || !currentEquipment) {
+        List<String> rendered = additiveLines(policy, qualifiedHover, currentEquipment, set);
+        if (!rendered.isEmpty()) {
+            lines.addAll(rendered);
+        }
+    }
+
+    void appendChestAdditive(List<String> lines, IntegrationPolicy policy, IntegrationSet set) {
+        List<String> rendered = additiveLines(policy, true, true, set);
+        if (rendered.isEmpty()) {
             return;
+        }
+        Set<String> existing = new HashSet<>();
+        // Vanilla and HEI put the display name first, including a pack-authored item name.
+        for (int index = 1; index < lines.size(); index++) {
+            String signature = chestLineSignature(lines.get(index));
+            if (!signature.isEmpty()) {
+                existing.add(signature);
+            }
+        }
+        if (hasCompetingChestLine(existing, rendered, set)) {
+            // Keep the parent's independent bonuses when built-in absence cannot be established.
+            rendered = new ArrayList<>(additiveLines(policy, false, true, set));
+            rendered.removeIf(line -> existing.contains(chestLineSignature(line)));
+            if (rendered.stream().noneMatch(line -> BONUS_THRESHOLD.matcher(plainText(line)).find())) {
+                return;
+            }
+        }
+        lines.addAll(rendered);
+    }
+
+    private List<String> additiveLines(IntegrationPolicy policy, boolean qualifiedHover,
+                                       boolean currentEquipment, IntegrationSet set) {
+        if (policy == null || !currentEquipment) {
+            return Collections.emptyList();
         }
         boolean showMirrors = policy.mode() == IntegrationMode.INTEGRATED
                 && policy.canRemoveOriginal() && qualifiedHover;
@@ -71,9 +109,34 @@ final class ManagedTooltip {
         visible.removeIf(bonus -> set.mirrors().containsKey(bonus.id()) && !policy.authoredMirror(set, bonus.id())
                 && (!showMirrors || !hasVisibleDescription(bonus)));
         DisplaySnapshot display = new DisplaySnapshot(snapshot.sets(), visible);
-        if (hasDisplayedBonus(display, set)) {
-            lines.addAll(render(display, set));
+        return hasDisplayedBonus(display, set) ? render(display, set) : Collections.emptyList();
+    }
+
+    private boolean hasCompetingChestLine(Set<String> existing, List<String> rendered, IntegrationSet set) {
+        if (existing.contains(plainText(translator.translate(set.titleKey())))) {
+            return true;
         }
+        for (String description : set.mirrors().values()) {
+            if (existing.contains(plainText(translator.translate(description)))) {
+                return true;
+            }
+        }
+        for (String line : rendered) {
+            if (existing.contains(chestLineSignature(line))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String chestLineSignature(String line) {
+        String plain = plainText(line);
+        return BONUS_THRESHOLD.matcher(SET_COUNT.matcher(plain).replaceFirst("")).replaceFirst("");
+    }
+
+    private static String plainText(String line) {
+        String plain = TextFormatting.getTextWithoutFormattingCodes(line);
+        return plain == null ? "" : plain.trim();
     }
 
     private boolean hasVisibleDescription(DisplaySnapshot.BonusDisplay bonus) {

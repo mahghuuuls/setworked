@@ -14,6 +14,7 @@ import com.mahghuuuls.setworks.client.ClientStore;
 import com.mahghuuuls.setworks.client.TooltipRenderer;
 import com.mahghuuuls.setworks.network.DisplaySnapshot;
 import com.mahghuuuls.setworks.network.DisplayState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -99,8 +100,17 @@ public final class TooltipCoordinator {
                 boolean sourceMatches = set == source;
                 IntegrationPolicy policy = sourceMatches ? sourcePolicy : ClientHooks.policy(set);
                 if (set.additiveHover()) {
-                    request.tooltip.appendAdditive(lines, policy, sourceMatches && ClientHooks.verifiedAbsent(set, event),
-                            ClientHooks.currentEquipmentCount(set) >= 0, set);
+                    boolean qualified = sourceMatches && ClientHooks.verifiedAbsent(set, event);
+                    boolean currentEquipment = ClientHooks.currentEquipmentCount(set) >= 0;
+                    if (qualified && currentEquipment && ChestHover.isChest(
+                            Minecraft.getMinecraft().currentScreen)) {
+                        if (ChestHover.defer(event, drawn ->
+                                request.tooltip.appendChestAdditive(drawn, policy, set))) {
+                            continue;
+                        }
+                        qualified = false;
+                    }
+                    request.tooltip.appendAdditive(lines, policy, qualified, currentEquipment, set);
                 } else {
                     finish(request.tooltip, lines, sourceMatches ? owned : null, policy,
                             sourceMatches && providerReady, set, sourceMatches ? localizedDefault : null);
