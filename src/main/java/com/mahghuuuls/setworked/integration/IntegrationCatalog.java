@@ -7,6 +7,7 @@ import com.mahghuuuls.setworked.integration.cqr.CqrSource;
 import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.shipwrecks.ShipwrecksSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import net.minecraft.util.ResourceLocation;
@@ -46,6 +47,7 @@ public final class IntegrationCatalog {
         sets.add(AncientBeastsSource.SCALE);
         sets.add(DungeonAdditionsSource.FLAME);
         sets.add(DungeonAdditionsSource.DRAUGR);
+        sets.add(ShipwrecksSource.DIVING_SUIT);
         ALL = Collections.unmodifiableList(sets);
 
         for (IntegrationSet set : ALL) {

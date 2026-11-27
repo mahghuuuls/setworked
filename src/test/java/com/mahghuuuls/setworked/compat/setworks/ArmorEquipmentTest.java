@@ -7,6 +7,7 @@ import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
+import com.mahghuuuls.setworked.integration.shipwrecks.ShipwrecksSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworks.api.BonusBuilder;
 import com.mahghuuuls.setworks.api.BonusState;
@@ -68,6 +69,22 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 class ArmorEquipmentTest {
+    @Test
+    void divingSuitRecognizesFourExactSlotsAndOneAdditiveMirror() {
+        IntegrationSet set = ShipwrecksSource.DIVING_SUIT;
+        assertTrue(set.additiveHover());
+        assertEquals("setworked:shipwrecks_winslow_diving_suit_water_breathing", set.bonusId());
+        assertSame(set, IntegrationCatalog.forItem(new ResourceLocation("shipwrecks_winslow:diving_chest")));
+        CompiledSet gear = new CompiledSet(SetworksBridge.equipment(set));
+        SlotCandidate helmet = item("head", "shipwrecks_winslow:diving_helmet");
+        SlotCandidate chest = item("chest", "shipwrecks_winslow:diving_chest");
+        SlotCandidate legs = item("legs", "shipwrecks_winslow:diving_legs");
+        SlotCandidate boots = item("feet", "shipwrecks_winslow:diving_boots");
+        assertEquals(4, PieceAssignment.assign(gear, Arrays.asList(helmet, chest, legs, boots)).size());
+        assertEquals(3, PieceAssignment.assign(gear, Arrays.asList(helmet, chest, legs,
+                item("feet", "minecraft:iron_boots"))).size());
+    }
+
     @Test
     void dungeonAdditionsDefinesExactFourPieceAndTwoPieceOutfits() {
         IntegrationSet flame = DungeonAdditionsSource.FLAME;

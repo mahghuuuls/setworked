@@ -76,3 +76,5 @@ setworked.da_flame_metal.name=Flame Metal Armor
 setworked.da_flame_metal.fire_resistance=Grants Fire Resistance I
 setworked.da_draugr.name=Frostborn Armor
 setworked.da_draugr.hurt_strength=Taking damage can grant Strength I, with a higher chance at lower health
+setworked.shipwrecks_winslow_diving_suit.name=Diving Suit
+setworked.shipwrecks_winslow_diving_suit.water_breathing=Grants Water Breathing III

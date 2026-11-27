@@ -10,6 +10,7 @@ import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSou
 import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
 import com.mahghuuuls.setworked.integration.mocreatures.MoCreaturesSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.shipwrecks.ShipwrecksSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import com.mahghuuuls.setworked.network.ModeMessage;
@@ -70,6 +71,9 @@ public final class ServerIntegrations {
         DungeonAdditionsSource dungeonAdditions = DungeonAdditionsSource.open();
         SetworkedMod.side.setDungeonAdditionsTooltipSource(dungeonAdditions.verifiedArtifact());
         sources.put(DungeonAdditionsSource.MOD_ID, dungeonAdditions::readiness);
+        SourceReadiness shipwrecks = ShipwrecksSource.readiness();
+        SetworkedMod.side.setShipwrecksTooltipSource(shipwrecks.hasVerifiedEquipment());
+        sources.put(ShipwrecksSource.MOD_ID, set -> shipwrecks);
         RegistrationResult nativeAetherLocation = null;
         for (IntegrationSet set : IntegrationCatalog.ALL) {
             IntegrationMode mode = configured.get(set);
