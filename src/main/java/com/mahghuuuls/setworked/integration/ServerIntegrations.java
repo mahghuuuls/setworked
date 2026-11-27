@@ -4,6 +4,7 @@ import com.mahghuuuls.setworked.SetworkedMod;
 import com.mahghuuuls.setworked.compat.setworks.SetworksBridge;
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
+import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
 import com.mahghuuuls.setworked.integration.mocreatures.MoCreaturesSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
@@ -54,6 +55,9 @@ public final class ServerIntegrations {
         CqrSource cqr = CqrSource.open();
         SetworkedMod.side.setCqrTooltipSource(cqr.verifiedArtifact());
         sources.put(CqrSource.MOD_ID, cqr::readiness);
+        EndExpansionSource endExpansion = EndExpansionSource.open();
+        SetworkedMod.side.setEndExpansionTooltipSource(endExpansion.verifiedArtifact());
+        sources.put(EndExpansionSource.MOD_ID, endExpansion::readiness);
         RegistrationResult nativeAetherLocation = null;
         for (IntegrationSet set : IntegrationCatalog.ALL) {
             IntegrationMode mode = configured.get(set);

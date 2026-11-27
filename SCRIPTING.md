@@ -43,6 +43,12 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 | Phoenix Armor | `setworked:aether_legacy_phoenix` | `setworked:aether_legacy_phoenix_fire_immunity`, `setworked:aether_legacy_phoenix_liquid_movement` |
 | Obsidian Armor | `setworked:aether_legacy_obsidian` | `setworked:aether_legacy_obsidian_damage_reduction` |
 | Valkyrie Armor | `setworked:aether_legacy_valkyrie` | `setworked:aether_legacy_valkyrie_flight`, `setworked:aether_legacy_valkyrie_fall_immunity` |
+| Dark Armor | `setworked:ee_dark` | `setworked:ee_dark_clear_corrupted` |
+| Conqueror's Armor (Lamented) | `setworked:ee_lamented` | `setworked:ee_lamented_recovery` |
+| End Fall Armor | `setworked:ee_endfall` | `setworked:ee_endfall_speed_and_jump` |
+| Cordium Armor | `setworked:ee_cordium` | `setworked:ee_cordium_haste`, `setworked:ee_cordium_glowing` |
+
+Dark and Conqueror's Armor each require only their matching helmet and chestplate. End Fall and Cordium require all four armor pieces. Cordium uses the source item IDs `ee:amber_helmet`, `ee:amber_chestplate`, `ee:amber_leggings`, and `ee:amber_boots`.
 
 Sage uses the same IDs for the stock mana discount and the JAWMS 1.5.0 efficiency points. Warlock uses the same IDs for the stock movement bonus and the Ancient Spellcraft 1.8.3 potency override. A script that edits a mirror description supplies its own text. The examples below use the Fire Scorpion entries.
 

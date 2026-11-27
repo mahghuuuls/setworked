@@ -2,6 +2,7 @@ package com.mahghuuuls.setworked.integration;
 
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
+import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
@@ -34,6 +35,10 @@ public final class IntegrationCatalog {
         sets.add(CqrSource.BULL);
         sets.add(CqrSource.SLIME);
         sets.add(CqrSource.TURTLE);
+        sets.add(EndExpansionSource.DARK);
+        sets.add(EndExpansionSource.LAMENTED);
+        sets.add(EndExpansionSource.ENDFALL);
+        sets.add(EndExpansionSource.CORDIUM);
         ALL = Collections.unmodifiableList(sets);
 
         for (IntegrationSet set : ALL) {

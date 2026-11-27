@@ -3,6 +3,7 @@ package com.mahghuuuls.setworked.client;
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
+import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
 import net.minecraft.item.ItemStack;
 
 import java.lang.ref.WeakReference;
@@ -68,6 +69,10 @@ public final class SourceCapture {
         if (CqrSource.MOD_ID.equals(capture.set.source())) {
             return ClientHooks.verifiedCqrTooltipSource() && capture.count == 1
                     ? CqrTooltipEvidence.owned(capture.set, capture.heading) : null;
+        }
+        if (EndExpansionSource.MOD_ID.equals(capture.set.source())) {
+            return ClientHooks.verifiedEndExpansionTooltipSource() && capture.count == 1
+                    ? EndExpansionTooltipEvidence.owned(capture.set, capture.heading) : null;
         }
         return expectedJawmsLine == null ? capture.ownedPair() : capture.ownedJawmsPair(lines, expectedJawmsLine);
     }

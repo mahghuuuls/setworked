@@ -36,10 +36,10 @@ public final class IntegrationSet {
         this.mirrors = Collections.unmodifiableMap(new LinkedHashMap<>(mirrors));
         this.activationThreshold = 0;
         this.additiveHover = additiveHover;
-        items.put(EntityEquipmentSlot.HEAD, new ResourceLocation(source, helmet));
-        items.put(EntityEquipmentSlot.CHEST, new ResourceLocation(source, chestplate));
-        items.put(EntityEquipmentSlot.LEGS, new ResourceLocation(source, leggings));
-        items.put(EntityEquipmentSlot.FEET, new ResourceLocation(source, boots));
+        addArmor(EntityEquipmentSlot.HEAD, helmet);
+        addArmor(EntityEquipmentSlot.CHEST, chestplate);
+        addArmor(EntityEquipmentSlot.LEGS, leggings);
+        addArmor(EntityEquipmentSlot.FEET, boots);
         List<ResourceLocation> ids = new ArrayList<>(items.values());
         this.accessory = accessory == null ? null : new ResourceLocation(source, accessory);
         if (this.accessory != null) {
@@ -61,6 +61,16 @@ public final class IntegrationSet {
             ids.add(new ResourceLocation(source, path));
         }
         this.itemIds = Collections.unmodifiableList(ids);
+    }
+
+    private void addArmor(EntityEquipmentSlot slot, String path) {
+        if (path != null) {
+            items.put(slot, new ResourceLocation(source, path));
+        }
+    }
+
+    public Map<EntityEquipmentSlot, ResourceLocation> armor() {
+        return Collections.unmodifiableMap(items);
     }
 
     public String source() {

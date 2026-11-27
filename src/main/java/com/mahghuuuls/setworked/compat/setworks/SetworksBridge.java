@@ -11,7 +11,6 @@ import com.mahghuuuls.setworks.SetworksMod;
 import com.mahghuuuls.setworks.api.BonusBuilder;
 import com.mahghuuuls.setworks.api.DefinitionSource;
 import com.mahghuuuls.setworks.api.ILocation;
-import com.mahghuuuls.setworks.api.ItemFilter;
 import com.mahghuuuls.setworks.api.PieceBuilder;
 import com.mahghuuuls.setworks.api.RegistrationResult;
 import com.mahghuuuls.setworks.api.SetBuilder;
@@ -26,6 +25,7 @@ import com.mahghuuuls.setworks.core.eval.PlayerStateTracker;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 
@@ -38,6 +38,8 @@ import java.util.function.Function;
 
 public final class SetworksBridge {
     private static final DefinitionSource OWNER = DefinitionSource.mod(Tags.MOD_ID);
+    private static final EntityEquipmentSlot[] ARMOR_SLOTS = {EntityEquipmentSlot.HEAD, EntityEquipmentSlot.CHEST,
+            EntityEquipmentSlot.LEGS, EntityEquipmentSlot.FEET};
     private static final HashCode EVALUATION_PARENT = HashCode.fromString(
             "3e146a8237a6e8bd2224aef666ce012db87467f7d201d291519fb18bf1e1d6a2");
 
@@ -225,11 +227,13 @@ public final class SetworksBridge {
                     .piece(extraJewel("hook_belt", ParentEvaluation.HOOK_BELT))
                     .piece(extraJewel("stored_artefact", ParentEvaluation.STORED_ARTEFACT)).build();
         }
-        SetBuilder equipment = SetBuilder.set(set.setId()).displayName(set.titleKey()).armor(
-                ItemFilter.item(set.item(EntityEquipmentSlot.HEAD).toString()),
-                ItemFilter.item(set.item(EntityEquipmentSlot.CHEST).toString()),
-                ItemFilter.item(set.item(EntityEquipmentSlot.LEGS).toString()),
-                ItemFilter.item(set.item(EntityEquipmentSlot.FEET).toString()));
+        SetBuilder equipment = SetBuilder.set(set.setId()).displayName(set.titleKey());
+        for (EntityEquipmentSlot slot : ARMOR_SLOTS) {
+            ResourceLocation item = set.item(slot);
+            if (item != null) {
+                equipment.piece(PieceBuilder.piece(slot.getName()).at(slot.getName()).accept(item.toString()));
+            }
+        }
         if (set.accessory() != null) {
             equipment.piece(PieceBuilder.piece(AetherSource.GLOVE_PIECE).at(accessoryLocation)
                     .accept(set.accessory().toString()));
