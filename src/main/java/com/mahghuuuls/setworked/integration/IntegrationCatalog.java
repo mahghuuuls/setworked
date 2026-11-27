@@ -1,6 +1,7 @@
 package com.mahghuuuls.setworked.integration;
 
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
+import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
 import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
@@ -41,6 +42,7 @@ public final class IntegrationCatalog {
         sets.add(EndExpansionSource.ENDFALL);
         sets.add(EndExpansionSource.CORDIUM);
         sets.add(BetterEndSource.CRYSTALITE);
+        sets.add(AncientBeastsSource.SCALE);
         ALL = Collections.unmodifiableList(sets);
 
         for (IntegrationSet set : ALL) {

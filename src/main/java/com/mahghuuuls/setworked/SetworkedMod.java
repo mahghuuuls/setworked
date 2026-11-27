@@ -26,7 +26,7 @@ import java.util.Map;
         acceptedMinecraftVersions = "[1.12.2]",
         dependencies = "required-after:setworks@[1.1.0,);required-after:mixinbooter@[12.1,);"
                 + "after:mocreatures;after:ebwizardry;after:ancientspellcraft;after:aether_legacy;after:aether_baubles;"
-                + "after:cqrepoured;after:ee;after:betterendforge",
+                + "after:cqrepoured;after:ee;after:betterendforge;after:ancientbeasts",
         useMetadata = false
 )
 public final class SetworkedMod {

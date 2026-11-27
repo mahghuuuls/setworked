@@ -1,6 +1,7 @@
 package com.mahghuuuls.setworked.client;
 
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
@@ -178,6 +179,33 @@ class ManagedTooltipTest {
                 tooltip.finish(lines, owned, current, true, warlock, hostDescription));
         assertEquals(Arrays.asList(WITNESS, "", "§6Neutral Warlock Armor (4/4)",
                 "§a(4) " + hostDescription), lines);
+    }
+
+    @Test
+    void scaleKeepsTheVisibleAdditiveMirrorWhenItsSiblingIsMissingOrBlank() {
+        IntegrationSet scale = AncientBeastsSource.SCALE;
+        List<String> ids = new ArrayList<>(scale.mirrors().keySet());
+        DisplaySnapshot.SetDisplay definition = new DisplaySnapshot.SetDisplay(scale.setId(), "Scale Armor",
+                ThresholdMode.CUMULATIVE, Collections.emptyList());
+        DisplaySnapshot.BonusDisplay hurt = new DisplaySnapshot.BonusDisplay(ids.get(0), "Hurt tornadoes",
+                false, Collections.singletonMap(scale.setId(), 2));
+        DisplaySnapshot.BonusDisplay blank = new DisplaySnapshot.BonusDisplay(ids.get(1), "\u00a7c ",
+                false, Collections.singletonMap(scale.setId(), 2));
+        DisplayState state = new DisplayState(Collections.singletonMap(scale.setId(), Arrays.asList("head", "chest")),
+                Collections.emptySet());
+
+        for (List<DisplaySnapshot.BonusDisplay> bonuses : Arrays.asList(Collections.singletonList(hurt),
+                Arrays.asList(hurt, blank))) {
+            ManagedTooltip tooltip = new ManagedTooltip(
+                    new DisplaySnapshot(Collections.singletonList(definition), bonuses), state, false, TooltipRenderer.RAW);
+            List<String> lines = new ArrayList<>(Collections.singletonList(WITNESS));
+            tooltip.appendAdditive(lines, INTEGRATED, false, true, scale);
+            assertEquals(Collections.singletonList(WITNESS), lines);
+            tooltip.appendAdditive(lines, INTEGRATED, true, true, scale);
+            assertEquals(WITNESS, lines.get(0));
+            assertEquals(4, lines.size());
+            assertTrue(lines.get(3).endsWith("Hurt tornadoes"));
+        }
     }
 
     @Test

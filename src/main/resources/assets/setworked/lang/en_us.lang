@@ -69,3 +69,6 @@ setworked.ee_cordium.haste=Grants Haste I
 setworked.ee_cordium.glowing=Makes nearby non-player creatures glow
 setworked.betterendforge_crystalite.name=Crystalite Armor
 setworked.betterendforge_crystalite.regeneration=Grants Regeneration I
+setworked.ancientbeasts_scale.name=Scale Armor
+setworked.ancientbeasts_scale.hurt_tornadoes=Summons tornadoes when hurt (configured hurt cooldown)
+setworked.ancientbeasts_scale.interact_tornadoes=Sneak and interact with an entity, main hand empty, to summon tornadoes (configured interaction cooldown)

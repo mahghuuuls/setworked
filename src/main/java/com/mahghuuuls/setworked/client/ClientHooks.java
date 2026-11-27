@@ -7,6 +7,7 @@ import com.mahghuuuls.setworked.compat.setworks.ParentEvaluation;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
+import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.network.ModeMessage;
@@ -40,6 +41,7 @@ public final class ClientHooks extends SideHooks {
     private static boolean cqrTooltipSource;
     private static boolean endExpansionTooltipSource;
     private static boolean betterEndTooltipSource;
+    private static boolean ancientBeastsTooltipSource;
 
     @Override
     public boolean installClientBridge() {
@@ -71,6 +73,11 @@ public final class ClientHooks extends SideHooks {
     @Override
     public void setBetterEndTooltipSource(boolean verified) {
         betterEndTooltipSource = verified;
+    }
+
+    @Override
+    public void setAncientBeastsTooltipSource(boolean verified) {
+        ancientBeastsTooltipSource = verified;
     }
 
     static boolean verifiedEndExpansionTooltipSource() {
@@ -115,7 +122,8 @@ public final class ClientHooks extends SideHooks {
 
     static boolean verifiedAbsent(IntegrationSet set, ItemTooltipEvent event) {
         boolean localSource = AetherSource.MOD_ID.equals(set.source()) && aetherTooltipSource
-                || set == BetterEndSource.CRYSTALITE && betterEndTooltipSource;
+                || set == BetterEndSource.CRYSTALITE && betterEndTooltipSource
+                || set == AncientBeastsSource.SCALE && ancientBeastsTooltipSource;
         if (!localSource) {
             return false;
         }

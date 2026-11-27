@@ -20,6 +20,9 @@ public class SideHooks {
     public void setBetterEndTooltipSource(boolean verified) {
     }
 
+    public void setAncientBeastsTooltipSource(boolean verified) {
+    }
+
     public void receivePolicy(INetHandler connection, ModeMessage policy) {
     }
 }

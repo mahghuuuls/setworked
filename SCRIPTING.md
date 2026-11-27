@@ -48,6 +48,7 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 | End Fall Armor | `setworked:ee_endfall` | `setworked:ee_endfall_speed_and_jump` |
 | Cordium Armor | `setworked:ee_cordium` | `setworked:ee_cordium_haste`, `setworked:ee_cordium_glowing` |
 | Crystalite Armor | `setworked:betterendforge_crystalite` | `setworked:betterendforge_crystalite_regeneration` |
+| Scale Armor | `setworked:ancientbeasts_scale` | `setworked:ancientbeasts_scale_hurt_tornadoes`, `setworked:ancientbeasts_scale_interact_tornadoes` |
 
 Dark and Conqueror's Armor each require only their matching helmet and chestplate. End Fall and Cordium require all four armor pieces. Cordium uses the source item IDs `ee:amber_helmet`, `ee:amber_chestplate`, `ee:amber_leggings`, and `ee:amber_boots`.
 

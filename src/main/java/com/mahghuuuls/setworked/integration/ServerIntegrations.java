@@ -3,6 +3,7 @@ package com.mahghuuuls.setworked.integration;
 import com.mahghuuuls.setworked.SetworkedMod;
 import com.mahghuuuls.setworked.compat.setworks.SetworksBridge;
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
+import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
 import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
@@ -62,6 +63,9 @@ public final class ServerIntegrations {
         SourceReadiness betterEnd = BetterEndSource.readiness();
         SetworkedMod.side.setBetterEndTooltipSource(betterEnd.hasVerifiedEquipment());
         sources.put(BetterEndSource.MOD_ID, set -> betterEnd);
+        SourceReadiness ancientBeasts = AncientBeastsSource.readiness();
+        SetworkedMod.side.setAncientBeastsTooltipSource(ancientBeasts.hasVerifiedEquipment());
+        sources.put(AncientBeastsSource.MOD_ID, set -> ancientBeasts);
         RegistrationResult nativeAetherLocation = null;
         for (IntegrationSet set : IntegrationCatalog.ALL) {
             IntegrationMode mode = configured.get(set);

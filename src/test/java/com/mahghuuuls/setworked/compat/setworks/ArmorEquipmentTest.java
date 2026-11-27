@@ -4,6 +4,7 @@ import com.google.common.hash.HashCode;
 import com.mahghuuuls.setworked.compat.setworks.mixin.ParentEvaluatorMixin;
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworks.api.BonusBuilder;
@@ -66,6 +67,23 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 class ArmorEquipmentTest {
+    @Test
+    void scaleRequiresTheHoodAndChestplateAndPublishesTwoSeparateMirrors() {
+        IntegrationSet scale = AncientBeastsSource.SCALE;
+        SetDefinition equipment = SetworksBridge.equipment(scale);
+        CompiledSet compiled = new CompiledSet(equipment);
+        SlotCandidate hood = item("head", "ancientbeasts:scale_hood");
+        SlotCandidate chest = item("chest", "ancientbeasts:scale_armor");
+        assertTrue(scale.additiveHover());
+        assertEquals(2, equipment.pieces().size());
+        assertEquals(2, PieceAssignment.assign(compiled, Arrays.asList(hood, chest)).size());
+        assertEquals(1, PieceAssignment.assign(compiled, Arrays.asList(hood, item("chest", "minecraft:iron_chestplate"))).size());
+        assertSame(scale, IntegrationCatalog.forBonus("setworked:ancientbeasts_scale_hurt_tornadoes"));
+        assertSame(scale, IntegrationCatalog.forBonus("setworked:ancientbeasts_scale_interact_tornadoes"));
+        assertEquals(2, scale.mirrors().size());
+        assertTrue(SetworksBridge.mirrorBonus(scale).effects().isEmpty());
+    }
+
     @Test
     void crystaliteMatchesOnlyTheFourExactArmorSlotsAndKeepsTheMirrorInert() {
         IntegrationSet set = BetterEndSource.CRYSTALITE;
