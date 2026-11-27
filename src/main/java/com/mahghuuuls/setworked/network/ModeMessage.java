@@ -17,14 +17,15 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class ModeMessage implements IMessage {
-    static final int PROTOCOL = 8;
+    static final int PROTOCOL = 9;
     private static final int STOCK_SOURCE = 1;
     private static final int EQUIPMENT_VERIFIED = 2;
     private static final int AUTHORED_REPLACEMENT = 4;
     private static final int JAWMS_SAGE_SOURCE = 8;
     private static final int ANCIENT_WARLOCK_SOURCE = 16;
     private static final int SECOND_AUTHORED_MIRROR = 32;
-    private static final int SOURCE_FLAGS = STOCK_SOURCE | JAWMS_SAGE_SOURCE | ANCIENT_WARLOCK_SOURCE;
+    private static final int JAWMS_ANCIENT_SAGE_SOURCE = 64;
+    private static final int SOURCE_FLAGS = STOCK_SOURCE | JAWMS_SAGE_SOURCE | ANCIENT_WARLOCK_SOURCE | JAWMS_ANCIENT_SAGE_SOURCE;
     private static final int FLAGS = SOURCE_FLAGS | EQUIPMENT_VERIFIED | AUTHORED_REPLACEMENT | SECOND_AUTHORED_MIRROR;
     private static final int MAX_ID_LENGTH = 96;
 
@@ -124,6 +125,8 @@ public final class ModeMessage implements IMessage {
                 return SourcePresentation.STOCK;
             case JAWMS_SAGE_SOURCE:
                 return SourcePresentation.JAWMS_SAGE;
+            case JAWMS_ANCIENT_SAGE_SOURCE:
+                return SourcePresentation.JAWMS_ANCIENT_SAGE;
             case ANCIENT_WARLOCK_SOURCE:
                 return SourcePresentation.ANCIENT_WARLOCK;
             default:
@@ -137,6 +140,8 @@ public final class ModeMessage implements IMessage {
                 return STOCK_SOURCE;
             case JAWMS_SAGE:
                 return JAWMS_SAGE_SOURCE;
+            case JAWMS_ANCIENT_SAGE:
+                return JAWMS_ANCIENT_SAGE_SOURCE;
             case ANCIENT_WARLOCK:
                 return ANCIENT_WARLOCK_SOURCE;
             default:

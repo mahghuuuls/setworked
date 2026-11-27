@@ -6,6 +6,8 @@ public final class SourceReadiness {
     public static final SourceReadiness READY = new SourceReadiness(true, SourcePresentation.STOCK, null);
     public static final SourceReadiness JAWMS_SAGE = new SourceReadiness(true, SourcePresentation.JAWMS_SAGE, null);
 
+    public static final SourceReadiness JAWMS_ANCIENT_SAGE = new SourceReadiness(true, SourcePresentation.JAWMS_ANCIENT_SAGE, null);
+
     private final boolean verifiedEquipment;
     private final SourcePresentation presentation;
     private final String reason;

@@ -4,6 +4,7 @@ import com.google.common.hash.HashCode;
 import com.google.common.hash.Hashing;
 import com.google.common.io.Files;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.SourcePresentation;
 import com.mahghuuuls.setworked.integration.SourceReadiness;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.Item;
@@ -82,6 +83,10 @@ public final class WizardrySource {
         return SourceReadiness.READY;
     }
 
+    public SourcePresentation sagePresentation() {
+        return sageProvider.presentation();
+    }
+
     public SourceReadiness readiness(IntegrationSet set) {
         if (artifact != SourceReadiness.READY) {
             return artifact;
@@ -117,14 +122,23 @@ public final class WizardrySource {
     }
 
     private static SourceReadiness sageProvider(boolean jawmsLoaded, boolean jawmsQualified) {
-        if (Loader.isModLoaded(AncientSpellcraftSource.MOD_ID)) {
-            return SourceReadiness.unavailable(true, "the installed Ancient Spellcraft combination is not qualified for Sage");
+        if (jawmsLoaded && !jawmsQualified) {
+            return SourceReadiness.unavailable(true, "the installed JAWMS artifact is not qualified for Sage");
         }
-        if (jawmsLoaded) {
-            return jawmsQualified ? SourceReadiness.JAWMS_SAGE
-                    : SourceReadiness.unavailable(true, "the installed JAWMS artifact is not qualified for Sage");
+        ModContainer ancient = Loader.instance().getIndexedModList().get(AncientSpellcraftSource.MOD_ID);
+        if (ancient == null) {
+            return jawmsQualified ? SourceReadiness.JAWMS_SAGE : SourceReadiness.READY;
         }
-        return SourceReadiness.READY;
+        if (jawmsQualified) {
+            try {
+                if (AncientSpellcraftSource.matchesArtifact(ancient)) {
+                    return SourceReadiness.JAWMS_ANCIENT_SAGE;
+                }
+            } catch (IOException | SecurityException failure) {
+                return SourceReadiness.unavailable(true, "the Ancient Spellcraft artifact could not be verified for Sage");
+            }
+        }
+        return SourceReadiness.unavailable(true, "the installed Ancient Spellcraft combination is not qualified for Sage");
     }
 
     private static boolean isExpectedArmor(IntegrationSet set, EntityEquipmentSlot slot, String expectedClass)

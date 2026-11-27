@@ -1,5 +1,6 @@
 package com.mahghuuuls.setworked;
 
+import com.mahghuuuls.setworked.integration.SourcePresentation;
 import com.mahghuuuls.setworked.network.ModeMessage;
 import com.mahghuuuls.setworked.network.CrystaliteAttributeMessage;
 import net.minecraft.network.INetHandler;
@@ -8,6 +9,9 @@ import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 public class SideHooks {
     public boolean installClientBridge(SimpleNetworkWrapper channel) {
         return true;
+    }
+
+    public void setSageTooltipSource(SourcePresentation presentation) {
     }
 
     public void setAetherTooltipSource(boolean verified) {

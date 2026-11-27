@@ -70,9 +70,12 @@ public final class TooltipCoordinator {
         IntegrationSet source = IntegrationCatalog.forItem(stack.getItem().getRegistryName());
         IntegrationPolicy sourcePolicy = source == null ? null : ClientHooks.policy(source);
         boolean showParent = ClientConfig.showTooltips();
-        boolean usesJawms = sourcePolicy != null && sourcePolicy.presentation() == SourcePresentation.JAWMS_SAGE;
-        JawmsDisplayRules rules = usesJawms ? ClientHooks.jawmsRules() : null;
-        String skipReason = rules == null ? null : rules.skipReason(source, stack, event.getEntityPlayer());
+        boolean usesJawms = sourcePolicy != null && sourcePolicy.presentation().isJawmsSage();
+        boolean mismatchedSageProfile = usesJawms && !ClientHooks.verifiedSageTooltipSource(sourcePolicy.presentation());
+        JawmsDisplayRules rules = usesJawms && !mismatchedSageProfile ? ClientHooks.jawmsRules() : null;
+        String skipReason = mismatchedSageProfile
+                ? "check that the local Wizardry and addons match the server's Sage profile"
+                : rules == null ? null : rules.skipReason(source, stack, event.getEntityPlayer());
         boolean providerReady = !usesJawms || (rules != null && skipReason == null);
         if (skipReason != null && sourcePolicy.canRemoveOriginal()
                 && (showParent || sourcePolicy.mode() == IntegrationMode.HIDE_ORIGINAL_ONLY)) {
@@ -81,7 +84,10 @@ public final class TooltipCoordinator {
         String expected = rules != null && providerReady ? rules.expectedSourceLine() : null;
         String localizedDefault = null;
         if (expected != null) {
-            localizedDefault = I18n.format("setworked.ebwizardry_sage.jawms", rules.displayPoints());
+            String key = sourcePolicy.presentation() == SourcePresentation.JAWMS_ANCIENT_SAGE
+                    ? "setworked.ebwizardry_sage.jawms_wand"
+                    : "setworked.ebwizardry_sage.jawms";
+            localizedDefault = I18n.format(key, rules.displayPoints());
         } else if (sourcePolicy != null && sourcePolicy.presentation() == SourcePresentation.ANCIENT_WARLOCK) {
             localizedDefault = WarlockDescription.format(source, sourcePolicy.warlockPotency());
         }

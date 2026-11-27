@@ -7,6 +7,7 @@ import com.mahghuuuls.setworked.compat.setworks.ParentEvaluation;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.SourcePresentation;
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
@@ -45,6 +46,7 @@ public final class ClientHooks extends SideHooks {
     private static final ClientModeSession SESSION = new ClientModeSession();
     private static final CurrentDisplayState DISPLAY = new CurrentDisplayState();
     private static final CrystaliteAttributeState CRYSTALITE_ATTRIBUTE = new CrystaliteAttributeState();
+    private static SourcePresentation sageTooltipSource = SourcePresentation.UNAVAILABLE;
     private static boolean aetherTooltipSource;
     private static boolean jewelsProfileSupported;
     private static boolean cqrTooltipSource;
@@ -69,6 +71,15 @@ public final class ClientHooks extends SideHooks {
         jewelsProfileSupported = JewelsSource.clientProfileSupported();
         LogManager.getLogger("Setworked").info("Verified the Setworks tooltip interceptor");
         return true;
+    }
+
+    @Override
+    public void setSageTooltipSource(SourcePresentation presentation) {
+        sageTooltipSource = presentation;
+    }
+
+    static boolean verifiedSageTooltipSource(SourcePresentation presentation) {
+        return presentation == sageTooltipSource;
     }
 
     @Override

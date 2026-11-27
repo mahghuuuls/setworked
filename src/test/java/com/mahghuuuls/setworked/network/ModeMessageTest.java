@@ -2,6 +2,7 @@ package com.mahghuuuls.setworked.network;
 
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
+import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.SourcePresentation;
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
@@ -63,6 +64,30 @@ class ModeMessageTest {
         } finally {
             buffer.release();
         }
+    }
+
+    @Test
+    void preservesDistinctSageProfilesAndRejectsMixedProfileOutsideSage() {
+        Map<String, IntegrationPolicy> policies = new LinkedHashMap<>();
+        IntegrationSet fire = WizardrySource.SAGE_SETS.get(1);
+        policies.put(WizardrySource.SAGE_NEUTRAL.setId(), new IntegrationPolicy(IntegrationMode.INTEGRATED,
+                SourcePresentation.JAWMS_SAGE, true, false));
+        policies.put(fire.setId(), new IntegrationPolicy(IntegrationMode.INTEGRATED,
+                SourcePresentation.JAWMS_ANCIENT_SAGE, true, false));
+        ByteBuf buffer = Unpooled.buffer();
+        try {
+            new ModeMessage(policies).toBytes(buffer);
+            ModeMessage decoded = new ModeMessage();
+            decoded.fromBytes(buffer);
+            assertEquals(SourcePresentation.JAWMS_SAGE, decoded.policyFor(WizardrySource.SAGE_NEUTRAL).presentation());
+            assertEquals(SourcePresentation.JAWMS_ANCIENT_SAGE, decoded.policyFor(fire).presentation());
+            assertTrue(decoded.policyFor(fire).canRemoveOriginal());
+        } finally {
+            buffer.release();
+        }
+        reject(packet(ScorpionSet.EARTH.setId(), 0, 66));
+        reject(packet(WizardrySource.SAGE_NEUTRAL.setId(), 0, 74));
+        reject(packet(WizardrySource.SAGE_NEUTRAL.setId(), 0, 130));
     }
 
     @Test

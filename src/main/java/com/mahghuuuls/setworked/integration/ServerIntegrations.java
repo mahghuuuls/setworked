@@ -51,7 +51,9 @@ public final class ServerIntegrations {
     public void register(boolean bridgeReady) {
         Map<String, Function<IntegrationSet, SourceReadiness>> sources = new HashMap<>();
         sources.put(ScorpionSet.SOURCE, MoCreaturesSource.open()::readiness);
-        sources.put(WizardrySource.SOURCE, WizardrySource.open()::readiness);
+        WizardrySource wizardry = WizardrySource.open();
+        SetworkedMod.side.setSageTooltipSource(wizardry.sagePresentation());
+        sources.put(WizardrySource.SOURCE, wizardry::readiness);
         JewelsSource jewels = JewelsSource.open();
         sources.put(JewelsSource.MOD_ID, set -> jewels.readiness());
         aether = AetherSource.open();

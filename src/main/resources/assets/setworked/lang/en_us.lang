@@ -13,6 +13,7 @@ setworked.ebwizardry_sage_sorcery.name=Sorcery Sage Armor
 setworked.ebwizardry_sage_healing.name=Healing Sage Armor
 setworked.ebwizardry_sage.cost=Nonmatching spells cost 20%% less mana while charged
 setworked.ebwizardry_sage.jawms=+%s efficiency points for nonmatching spells with charged generated gear
+setworked.ebwizardry_sage.jawms_wand=+%s efficiency points for nonmatching wand spells with charged generated gear
 setworked.ebwizardry_warlock_neutral.name=Neutral Warlock Armor
 setworked.ebwizardry_warlock_fire.name=Fire Warlock Armor
 setworked.ebwizardry_warlock_ice.name=Ice Warlock Armor
