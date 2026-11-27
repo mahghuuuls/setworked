@@ -78,3 +78,5 @@ setworked.da_draugr.name=Frostborn Armor
 setworked.da_draugr.hurt_strength=Taking damage can grant Strength I, with a higher chance at lower health
 setworked.shipwrecks_winslow_diving_suit.name=Diving Suit
 setworked.shipwrecks_winslow_diving_suit.water_breathing=Grants Water Breathing III
+setworked.stygian_lunar.name=Lunar Armor
+setworked.stygian_lunar.night_resistance=Grants Resistance III when the world reports nighttime

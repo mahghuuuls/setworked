@@ -5,6 +5,7 @@ import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.cqr.CqrSource;
 import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
+import com.mahghuuuls.setworked.integration.stygian.StygianSource;
 import net.minecraft.item.ItemStack;
 
 import java.lang.ref.WeakReference;
@@ -78,6 +79,10 @@ public final class SourceCapture {
         if (DungeonAdditionsSource.MOD_ID.equals(capture.set.source())) {
             return ClientHooks.verifiedDungeonAdditionsTooltipSource() && capture.count == 1
                     ? DungeonAdditionsTooltipEvidence.owned(capture.set, capture.heading) : null;
+        }
+        if (capture.set == StygianSource.LUNAR) {
+            return ClientHooks.verifiedStygianTooltipSource() && capture.count == 1
+                    ? StygianTooltipEvidence.owned(capture.heading) : null;
         }
         return expectedJawmsLine == null ? capture.ownedPair() : capture.ownedJawmsPair(lines, expectedJawmsLine);
     }

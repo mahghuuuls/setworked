@@ -11,6 +11,7 @@ import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
 import com.mahghuuuls.setworked.integration.mocreatures.MoCreaturesSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.shipwrecks.ShipwrecksSource;
+import com.mahghuuuls.setworked.integration.stygian.StygianSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
 import com.mahghuuuls.setworked.network.ModeMessage;
@@ -74,6 +75,9 @@ public final class ServerIntegrations {
         SourceReadiness shipwrecks = ShipwrecksSource.readiness();
         SetworkedMod.side.setShipwrecksTooltipSource(shipwrecks.hasVerifiedEquipment());
         sources.put(ShipwrecksSource.MOD_ID, set -> shipwrecks);
+        SourceReadiness stygian = StygianSource.readiness();
+        SetworkedMod.side.setStygianTooltipSource(stygian.hasVerifiedEquipment());
+        sources.put(StygianSource.MOD_ID, set -> stygian);
         RegistrationResult nativeAetherLocation = null;
         for (IntegrationSet set : IntegrationCatalog.ALL) {
             IntegrationMode mode = configured.get(set);

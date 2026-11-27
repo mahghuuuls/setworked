@@ -184,6 +184,20 @@ class ManagedTooltipTest {
     }
 
     @Test
+    void lunarRequiresTheCapturedPinnedTranslationAndLeavesOtherLore() {
+        String source = new String("\u00a7bFull set give Resistance III during the night.");
+        OwnedTooltipLines lunar = StygianTooltipEvidence.owned(source);
+        assertNotNull(lunar);
+        List<String> tooltip = new ArrayList<>(Arrays.asList(source, WITNESS));
+        assertTrue(lunar.remove(tooltip));
+        assertEquals(Collections.singletonList(WITNESS), tooltip);
+        List<String> foreignCopy = new ArrayList<>(Arrays.asList(source, WITNESS, new String(source)));
+        assertFalse(lunar.remove(foreignCopy));
+        assertEquals(Arrays.asList(source, WITNESS, source), foreignCopy);
+        assertNull(StygianTooltipEvidence.owned(source + " Extra lore"));
+    }
+
+    @Test
     void flameMetalReplacesOnlyTheOwnedFireResistanceFragment() {
         String source = new String("\u00a7cFull set gives Fire Resistance 1 and boosts AOE range by the Sword of Ambition.");
         OwnedTooltipLines flame = DungeonAdditionsTooltipEvidence.owned(DungeonAdditionsSource.FLAME, source);

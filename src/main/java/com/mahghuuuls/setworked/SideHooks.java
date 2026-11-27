@@ -29,6 +29,9 @@ public class SideHooks {
     public void setShipwrecksTooltipSource(boolean verified) {
     }
 
+    public void setStygianTooltipSource(boolean verified) {
+    }
+
     public void receivePolicy(INetHandler connection, ModeMessage policy) {
     }
 }

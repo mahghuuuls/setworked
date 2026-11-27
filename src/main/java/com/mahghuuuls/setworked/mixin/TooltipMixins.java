@@ -4,6 +4,7 @@ import com.mahghuuuls.setworked.integration.cqr.CqrSource;
 import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.endexpansion.EndExpansionSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
+import com.mahghuuuls.setworked.integration.stygian.StygianSource;
 import com.mahghuuuls.setworked.integration.wizardry.JawmsSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
@@ -67,6 +68,9 @@ public final class TooltipMixins implements ILateMixinLoader {
                     && sourceSupported(DungeonAdditionsSource.DRAUGR_HELMET, 2)
                     && sourceSupported(DungeonAdditionsSource.DRAUGR_CHESTPLATE, 2)) {
                 configs.add("mixins.setworked.dungeon-additions.json");
+            }
+            if (sourceSupported(StygianSource.CHESTPLATE, 1) && sourceSupported(StygianSource.LEGGINGS, 1)) {
+                configs.add("mixins.setworked.stygian.json");
             }
             if (jewels
                     && hasCallShape(JewelsSource.ITEM_CLASS, "func_77624_a", "addInformation", SOURCE_TOOLTIP,

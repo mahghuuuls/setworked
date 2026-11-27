@@ -52,6 +52,7 @@ The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2
 | Flame Metal Armor | `setworked:da_flame_metal` | `setworked:da_flame_metal_fire_resistance` |
 | Frostborn Armor (Draugr) | `setworked:da_draugr` | `setworked:da_draugr_hurt_strength` |
 | Diving Suit | `setworked:shipwrecks_winslow_diving_suit` | `setworked:shipwrecks_winslow_diving_suit_water_breathing` |
+| Lunar Armor | `setworked:stygian_lunar` | `setworked:stygian_lunar_night_resistance` |
 
 Dark and Conqueror's Armor each require only their matching helmet and chestplate. End Fall and Cordium require all four armor pieces. Cordium uses the source item IDs `ee:amber_helmet`, `ee:amber_chestplate`, `ee:amber_leggings`, and `ee:amber_boots`.
 

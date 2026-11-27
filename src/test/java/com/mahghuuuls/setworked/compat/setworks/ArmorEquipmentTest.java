@@ -8,6 +8,7 @@ import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.shipwrecks.ShipwrecksSource;
+import com.mahghuuuls.setworked.integration.stygian.StygianSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworks.api.BonusBuilder;
 import com.mahghuuuls.setworks.api.BonusState;
@@ -60,6 +61,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -69,6 +71,21 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 class ArmorEquipmentTest {
+    @Test
+    void lunarRequiresTheExactChestplateAndLeggings() {
+        IntegrationSet set = StygianSource.LUNAR;
+        assertSame(set, IntegrationCatalog.forItem(new ResourceLocation("stygian:lunar_chestplate")));
+        assertSame(set, IntegrationCatalog.forItem(new ResourceLocation("stygian:lunar_leggings")));
+        assertNull(IntegrationCatalog.forItem(new ResourceLocation("stygian:lunar_pickaxe")));
+        assertEquals("setworked:stygian_lunar_night_resistance", set.bonusId());
+        CompiledSet gear = new CompiledSet(SetworksBridge.equipment(set));
+        SlotCandidate chest = item("chest", "stygian:lunar_chestplate");
+        SlotCandidate legs = item("legs", "stygian:lunar_leggings");
+        assertEquals(2, PieceAssignment.assign(gear, Arrays.asList(chest, legs)).size());
+        assertEquals(1, PieceAssignment.assign(gear, Arrays.asList(chest,
+                item("legs", "minecraft:iron_leggings"))).size());
+    }
+
     @Test
     void divingSuitRecognizesFourExactSlotsAndOneAdditiveMirror() {
         IntegrationSet set = ShipwrecksSource.DIVING_SUIT;
