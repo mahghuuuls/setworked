@@ -1,6 +1,6 @@
 package com.mahghuuuls.setworked.mixin.client;
 
-import com.mahghuuuls.setworked.client.ChestHover;
+import com.mahghuuuls.setworked.client.ItemHover;
 import com.mahghuuuls.setworked.client.HeiHoverSource;
 import com.mahghuuuls.setworked.mixin.TooltipMixins;
 import mezz.jei.render.IngredientRenderer;
@@ -21,7 +21,7 @@ public abstract class HeiChestHoverMixin {
             target = "Lmezz/jei/render/IngredientRenderer;drawTooltip(Lnet/minecraft/client/Minecraft;II)V"),
             require = 0)
     private void setworked$drawIngredient(IngredientRenderer<?> renderer, Minecraft minecraft, int x, int y) {
-        if (ChestHover.isChest(minecraft.currentScreen) && HeiHoverSource.isQualified()) {
+        if (ItemHover.isSupportedScreen(minecraft.currentScreen) && HeiHoverSource.isQualified()) {
             setworked$drawScoped(renderer, minecraft, () -> renderer.drawTooltip(minecraft, x, y));
         } else {
             renderer.drawTooltip(minecraft, x, y);
@@ -33,7 +33,7 @@ public abstract class HeiChestHoverMixin {
             require = 0)
     private void setworked$drawIngredientWithExtraLines(IngredientRenderer<?> renderer, Minecraft minecraft,
                                                        int x, int y, List<String> extraLines) {
-        if (ChestHover.isChest(minecraft.currentScreen) && HeiHoverSource.isQualified()) {
+        if (ItemHover.isSupportedScreen(minecraft.currentScreen) && HeiHoverSource.isQualified()) {
             setworked$drawScoped(renderer, minecraft, () -> renderer.drawTooltip(minecraft, x, y, extraLines));
         } else {
             renderer.drawTooltip(minecraft, x, y, extraLines);
@@ -44,7 +44,7 @@ public abstract class HeiChestHoverMixin {
     private static void setworked$drawScoped(IngredientRenderer<?> renderer, Minecraft minecraft, Runnable draw) {
         Object ingredient = renderer.getElement().getIngredient();
         if (ingredient instanceof ItemStack) {
-            ChestHover.draw(minecraft.currentScreen, (ItemStack) ingredient, draw);
+            ItemHover.draw(minecraft.currentScreen, (ItemStack) ingredient, draw);
         } else {
             draw.run();
         }

@@ -1,6 +1,6 @@
 package com.mahghuuuls.setworked.mixin.client;
 
-import com.mahghuuuls.setworked.client.ChestHover;
+import com.mahghuuuls.setworked.client.ItemHover;
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -20,6 +20,6 @@ public abstract class HeiItemTooltipMixin {
                     + "Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/client/util/ITooltipFlag;)Ljava/util/List;"),
             require = 0)
     private List<String> setworked$formatIngredient(ItemStack stack, EntityPlayer viewer, ITooltipFlag flag) {
-        return ChestHover.format(stack, () -> stack.getTooltip(viewer, flag));
+        return ItemHover.format(stack, () -> stack.getTooltip(viewer, flag));
     }
 }

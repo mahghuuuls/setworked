@@ -5,6 +5,7 @@ import com.mahghuuuls.setworked.client.wizardry.JawmsDisplayRules;
 import com.mahghuuuls.setworked.client.wizardry.JawmsRulesPacket;
 import com.mahghuuuls.setworked.compat.setworks.ParentEvaluation;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
+import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
 import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
@@ -12,6 +13,9 @@ import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.integration.shipwrecks.ShipwrecksSource;
 import com.mahghuuuls.setworked.integration.wizardry.JewelsSource;
 import com.mahghuuuls.setworked.network.ModeMessage;
+import com.mahghuuuls.setworked.network.CrystaliteAttributeMessage;
+import com.mahghuuuls.setworked.network.CrystaliteViewerRequest;
+import com.mahghuuuls.setworks.client.ClientConfig;
 import com.mahghuuuls.setworks.client.TooltipHandler;
 import com.mahghuuuls.setworks.client.ClientStore;
 import com.mahghuuuls.setworks.network.DisplaySnapshot;
@@ -19,15 +23,18 @@ import com.mahghuuuls.setworks.network.DisplayState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiInventory;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.network.INetHandler;
 import net.minecraft.network.NetworkManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
+import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import org.apache.logging.log4j.LogManager;
 
 public final class ClientHooks extends SideHooks {
@@ -37,6 +44,7 @@ public final class ClientHooks extends SideHooks {
 
     private static final ClientModeSession SESSION = new ClientModeSession();
     private static final CurrentDisplayState DISPLAY = new CurrentDisplayState();
+    private static final CrystaliteAttributeState CRYSTALITE_ATTRIBUTE = new CrystaliteAttributeState();
     private static boolean aetherTooltipSource;
     private static boolean jewelsProfileSupported;
     private static boolean cqrTooltipSource;
@@ -47,13 +55,17 @@ public final class ClientHooks extends SideHooks {
     private static boolean shipwrecksTooltipSource;
     private static boolean stygianTooltipSource;
 
+    private SimpleNetworkWrapper channel;
+
     @Override
-    public boolean installClientBridge() {
+    public boolean installClientBridge(SimpleNetworkWrapper channel) {
         if (!TooltipBridgeInstalled.class.isAssignableFrom(TooltipHandler.class)) {
             return false;
         }
+        this.channel = channel;
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(TooltipCoordinator.INSTANCE);
+        CrystaliteTooltip.install();
         jewelsProfileSupported = JewelsSource.clientProfileSupported();
         LogManager.getLogger("Setworked").info("Verified the Setworks tooltip interceptor");
         return true;
@@ -155,12 +167,59 @@ public final class ClientHooks extends SideHooks {
         if (!localSource) {
             return false;
         }
+        return verifiedViewer(event.getEntityPlayer());
+    }
+
+    private static boolean verifiedViewer(EntityPlayer viewer) {
         Minecraft minecraft = Minecraft.getMinecraft();
-        if (minecraft.player == null || event.getEntityPlayer() != minecraft.player || minecraft.currentScreen == null
+        if (viewer == null || viewer != minecraft.player || minecraft.currentScreen == null
                 || GuiScreen.isShiftKeyDown() || GuiScreen.isCtrlKeyDown() || GuiScreen.isAltKeyDown()) {
             return false;
         }
-        return minecraft.currentScreen.getClass() == GuiInventory.class || ChestHover.isChest(minecraft.currentScreen);
+        return minecraft.currentScreen.getClass() == GuiInventory.class || ItemHover.isChest(minecraft.currentScreen);
+    }
+
+    static boolean mayCorrectCrystalite(ItemTooltipEvent event) {
+        Minecraft minecraft = Minecraft.getMinecraft();
+        EntityPlayer viewer = event.getEntityPlayer();
+        if (!betterEndTooltipSource || !verifiedViewer(viewer) || !ClientConfig.showTooltips()) {
+            return false;
+        }
+        return hasCrystaliteAuthority() && CRYSTALITE_ATTRIBUTE.confirmsAbsence(currentTransport(minecraft), viewer, minecraft.world)
+                && viewer.getAttributeMap().getAttributeInstanceByName(BetterEndSource.BLINDNESS_ATTRIBUTE) == null;
+    }
+
+    private static boolean hasCrystaliteAuthority() {
+        IntegrationPolicy crystalite = policy(BetterEndSource.CRYSTALITE);
+        return crystalite != null && crystalite.mode() == IntegrationMode.INTEGRATED && crystalite.canRemoveOriginal();
+    }
+
+    @SubscribeEvent
+    public void updateCrystaliteViewer(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !betterEndTooltipSource || !hasCrystaliteAuthority()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getMinecraft();
+        long token = CRYSTALITE_ATTRIBUTE.bind(currentTransport(minecraft), minecraft.player, minecraft.world);
+        if (token != 0) {
+            channel.sendToServer(new CrystaliteViewerRequest(token));
+        }
+    }
+
+    @Override
+    public void receiveCrystaliteAttribute(INetHandler connection, CrystaliteAttributeMessage observation) {
+        if (!(connection instanceof NetHandlerPlayClient)) {
+            return;
+        }
+        NetworkManager sender = ((NetHandlerPlayClient) connection).getNetworkManager();
+        Minecraft minecraft = Minecraft.getMinecraft();
+        minecraft.addScheduledTask(() -> {
+            EntityPlayer viewer = minecraft.player;
+            if (viewer != null) {
+                CRYSTALITE_ATTRIBUTE.accept(currentTransport(minecraft), sender, viewer, minecraft.world,
+                        viewer.getEntityId(), viewer.dimension, observation);
+            }
+        });
     }
 
     public static void observeParentSnapshot(NetHandlerPlayClient connection, DisplaySnapshot snapshot) {
@@ -207,6 +266,7 @@ public final class ClientHooks extends SideHooks {
     public void disconnected(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         Minecraft.getMinecraft().addScheduledTask(() -> {
             DISPLAY.disconnect(event.getManager());
+            CRYSTALITE_ATTRIBUTE.disconnect(event.getManager());
             if (SESSION.forget(event.getManager())) {
                 TooltipCoordinator.INSTANCE.reset();
             }

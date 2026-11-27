@@ -17,6 +17,7 @@ import com.mahghuuuls.setworks.network.DisplayState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -102,9 +103,9 @@ public final class TooltipCoordinator {
                 if (set.additiveHover()) {
                     boolean qualified = sourceMatches && ClientHooks.verifiedAbsent(set, event);
                     boolean currentEquipment = ClientHooks.currentEquipmentCount(set) >= 0;
-                    if (qualified && currentEquipment && ChestHover.isChest(
+                    if (qualified && currentEquipment && ItemHover.isChest(
                             Minecraft.getMinecraft().currentScreen)) {
-                        if (ChestHover.defer(event, drawn ->
+                        if (ItemHover.defer(event, drawn ->
                                 request.tooltip.appendChestAdditive(drawn, policy, set))) {
                             continue;
                         }
@@ -128,6 +129,41 @@ public final class TooltipCoordinator {
         } else if (showParent && sourcePolicy != null && sourcePolicy.canRemoveOriginal() && providerReady
                 && ClientStore.get().state().allSatisfiedPieces().containsKey(source.setId())) {
             unavailable(source);
+        }
+    }
+
+    void finishCrystalite(ItemTooltipEvent event, OwnedTooltipLines original, boolean scoped) {
+        if (scoped && ItemHover.isVanillaChestFormatter(event)) {
+            List<String> uncolored = event.getToolTip();
+            int index = original.uniqueIndex(uncolored);
+            if (index <= 0) {
+                return;
+            }
+            // GuiScreen returns this same list after prefixing its title with rarity and each other line with gray.
+            TextFormatting rarity = event.getItemStack().getItem().getForgeRarity(event.getItemStack()).getColor();
+            List<String> colored = new ArrayList<>(uncolored.size());
+            for (int line = 0; line < uncolored.size(); line++) {
+                colored.add((line == 0 ? rarity : TextFormatting.GRAY) + uncolored.get(line));
+            }
+            ItemHover.deferBeforeAdditions(event, drawn -> {
+                if (canCorrectCrystalite(event) && colored.equals(drawn)) {
+                    drawn.remove(index);
+                }
+            });
+        } else if (scoped) {
+            ItemHover.deferBeforeAdditions(event, drawn -> removeCrystaliteLine(event, original, drawn));
+        } else {
+            removeCrystaliteLine(event, original, event.getToolTip());
+        }
+    }
+
+    private static boolean canCorrectCrystalite(ItemTooltipEvent event) {
+        return ClientHooks.mayCorrectCrystalite(event) && CrystaliteTooltip.hasUntranslatedOriginal(event);
+    }
+
+    private static void removeCrystaliteLine(ItemTooltipEvent event, OwnedTooltipLines original, List<String> drawn) {
+        if (canCorrectCrystalite(event)) {
+            original.remove(drawn);
         }
     }
 

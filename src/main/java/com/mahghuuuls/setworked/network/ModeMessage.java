@@ -17,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class ModeMessage implements IMessage {
-    static final int PROTOCOL = 6;
+    static final int PROTOCOL = 8;
     private static final int STOCK_SOURCE = 1;
     private static final int EQUIPMENT_VERIFIED = 2;
     private static final int AUTHORED_REPLACEMENT = 4;

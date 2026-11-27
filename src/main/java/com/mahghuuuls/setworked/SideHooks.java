@@ -1,10 +1,12 @@
 package com.mahghuuuls.setworked;
 
 import com.mahghuuuls.setworked.network.ModeMessage;
+import com.mahghuuuls.setworked.network.CrystaliteAttributeMessage;
 import net.minecraft.network.INetHandler;
+import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 
 public class SideHooks {
-    public boolean installClientBridge() {
+    public boolean installClientBridge(SimpleNetworkWrapper channel) {
         return true;
     }
 
@@ -33,5 +35,8 @@ public class SideHooks {
     }
 
     public void receivePolicy(INetHandler connection, ModeMessage policy) {
+    }
+
+    public void receiveCrystaliteAttribute(INetHandler connection, CrystaliteAttributeMessage observation) {
     }
 }

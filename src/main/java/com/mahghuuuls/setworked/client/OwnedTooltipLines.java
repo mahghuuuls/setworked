@@ -32,7 +32,7 @@ final class OwnedTooltipLines {
         return activeJewels;
     }
 
-    boolean remove(List<String> lines) {
+    int uniqueIndex(List<String> lines) {
         int owned = -1;
         int matching = 0;
         int length = expected.size();
@@ -53,9 +53,15 @@ final class OwnedTooltipLines {
                 owned = index;
             }
         }
-        if (owned < 0 || matching != 1) {
+        return matching == 1 ? owned : -1;
+    }
+
+    boolean remove(List<String> lines) {
+        int owned = uniqueIndex(lines);
+        if (owned < 0) {
             return false;
         }
+        int length = expected.size();
         if (residual == null) {
             lines.subList(owned, owned + length).clear();
         } else if (residual != expected.get(0)) {

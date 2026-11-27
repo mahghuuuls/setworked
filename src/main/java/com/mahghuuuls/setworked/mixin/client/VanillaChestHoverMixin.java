@@ -1,6 +1,6 @@
 package com.mahghuuuls.setworked.mixin.client;
 
-import com.mahghuuuls.setworked.client.ChestHover;
+import com.mahghuuuls.setworked.client.ItemHover;
 import net.minecraft.client.gui.inventory.GuiChest;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.inventory.Container;
@@ -24,7 +24,7 @@ public abstract class VanillaChestHoverMixin extends GuiContainer {
     private void setworked$drawChestHover(GuiChest screen, int x, int y) {
         Slot slot = getSlotUnderMouse();
         if (slot != null && slot.getHasStack()) {
-            ChestHover.draw(screen, slot.getStack(), () -> renderHoveredToolTip(x, y));
+            ItemHover.draw(screen, slot.getStack(), () -> renderHoveredToolTip(x, y));
         } else {
             renderHoveredToolTip(x, y);
         }
@@ -32,6 +32,6 @@ public abstract class VanillaChestHoverMixin extends GuiContainer {
 
     @Override
     public List<String> getItemToolTip(ItemStack stack) {
-        return ChestHover.format(stack, () -> super.getItemToolTip(stack));
+        return ItemHover.formatVanillaChest(stack, () -> super.getItemToolTip(stack));
     }
 }
