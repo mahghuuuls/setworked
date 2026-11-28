@@ -1,6 +1,28 @@
 # Scripting Setworked
 
-The examples use CraftTweaker and the Setworks script loader on Minecraft 1.12.2. Copy the `.zs` files for your source profile into the `scripts/` directory on the server and each client in the pack, then restart. The Scorpion examples use Mo’ Creatures Extended 12.5.1 with `ArmorSetEffects` enabled.
+The examples use [CraftTweaker](https://www.curseforge.com/minecraft/mc-mods/crafttweaker) and the Setworks script loader on Minecraft 1.12.2. Copy the `.zs` files for your source profile into the `scripts/` directory on the server and each client in the pack, then restart.
+
+## Supported equipment mods and versions
+
+These are the optional source profiles tested for Setworked 1.0.0. Match the source file and any listed settings. Setworked leaves the original tooltip in place when it can't verify an integration.
+
+| Source mod | Tested version or file | Profile notes |
+| --- | --- | --- |
+| [Mo' Creatures Extended](https://www.curseforge.com/minecraft/mc-mods/mo-creatures-extended/files/8548169) | 12.5.1 | Scorpion sets require `ArmorSetEffects`. |
+| [Electroblob's Wizardry](https://www.curseforge.com/minecraft/mc-mods/electroblobs-wizardry) | 4.3.19 | Includes Battlemage, Sage, and Warlock variants. Sage also covers [Just Another Wizardry Mana System](https://www.curseforge.com/minecraft/mc-mods/just-another-wizardry-mana-system) 1.5.0. |
+| [Ancient Spellcraft](https://www.curseforge.com/minecraft/mc-mods/ancient-spellcraft) | 1.8.3 | Covers the Warlock override and Jewels of Power with classic [Baubles](https://www.curseforge.com/minecraft/mc-mods/baubles) 1.5.2. See the Jewels settings below. |
+| [The Aether](https://www.curseforge.com/minecraft/mc-mods/aether/files/6316434) | 1.5.4.1 | Native gloves, or [The Aether's Baubles](https://www.curseforge.com/minecraft/mc-mods/the-aethers-baubles/files/5966798) 2.0.1 with classic Baubles 1.5.2 and the RING setting. |
+| [Chocolate Quest Repoured](https://www.curseforge.com/minecraft/mc-mods/cqrepoured/files/7237428) | 2.8.0B | Spider, Bull, Slime, and Tortoiseshell. |
+| [End Expansion - The Lamented Islands](https://www.curseforge.com/minecraft/mc-mods/end-expansion-the-lamented-islands/files/8373922) | `end_expansion_v1.3.jar` | Dark, Lamented, End Fall, and Cordium. |
+| [BetterEndForge Unofficial GBPort](https://www.curseforge.com/minecraft/mc-mods/betterendforge-backport/files/7593909) | 1.3.9 | Crystalite in the profile with [Nether API](https://www.curseforge.com/minecraft/mc-mods/nether-api) 1.5.4. |
+| [Beast Slayer](https://www.curseforge.com/minecraft/mc-mods/beast-slayer/files/8818852) | 2.0.1 hotfix, file 8818852 | Enable Desert Robes for Scale Armor. The earlier 2.0.1 download uses the same filename. Use the linked hotfix. |
+| [Unseen's Dungeon Additions](https://www.curseforge.com/minecraft/mc-mods/unseens-dungeon-additions/files/8670115) | 1.7.5 | Flame Metal and Draugr. The Flame Metal Fire Resistance line follows the source switch. |
+| [Shipwrecks!](https://www.curseforge.com/minecraft/mc-mods/shipwrecks/files/2552903) | 2.0.0 | Diving Suit Water Breathing. |
+| [Stygian End Re-Continuation](https://www.curseforge.com/minecraft/mc-mods/stygian-end-recontinuation/files/8455764) | 2.1.2 beta, file 8455764 | Lunar Armor. The tested 1.1.21 stable version has no Lunar set integration. |
+
+[Had Enough Items](https://www.curseforge.com/minecraft/mc-mods/had-enough-items/files/9641480) 4.38.1 is the tested item-browser profile for compatible hovers. Eligible equipment already in a world can use the tooltip.
+
+## Set and bonus IDs
 
 | Equipment set | Set ID | Mirrored bonus ID |
 | --- | --- | --- |
