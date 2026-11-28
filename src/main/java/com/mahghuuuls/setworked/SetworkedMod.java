@@ -3,6 +3,7 @@ package com.mahghuuuls.setworked;
 import com.mahghuuuls.setworked.integration.ServerIntegrations;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
+import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
 import com.mahghuuuls.setworked.integration.betterend.BetterEndSource;
 import com.mahghuuuls.setworked.mixin.TooltipMixins;
 import com.mahghuuuls.setworked.network.CrystaliteAttributeMessage;
@@ -17,6 +18,7 @@ import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLServerAboutToStartEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -48,7 +50,8 @@ public final class SetworkedMod {
     private SimpleNetworkWrapper channel;
     private boolean bridgeReady;
     private ServerIntegrations integrations;
-    private ModeMessage policy = new ModeMessage();
+    private ModeMessage frozenPolicy;
+    private ModeMessage serverPolicy;
     private boolean crystaliteAuthority;
     private final Map<NetHandlerPlayServer, AttributeAvailability> crystaliteViews = new WeakHashMap<>();
     private long crystaliteRevision;
@@ -71,17 +74,27 @@ public final class SetworkedMod {
 
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {
-        policy = integrations.freeze(bridgeReady);
-        IntegrationPolicy crystalite = policy.policyFor(BetterEndSource.CRYSTALITE);
+        frozenPolicy = integrations.freeze(bridgeReady);
+        IntegrationPolicy crystalite = frozenPolicy.policyFor(BetterEndSource.CRYSTALITE);
         crystaliteAuthority = crystalite != null && crystalite.canRemoveOriginal()
                 && crystalite.mode() == IntegrationMode.INTEGRATED;
         integrations = null;
     }
 
+    @Mod.EventHandler
+    public void serverAboutToStart(FMLServerAboutToStartEvent event) {
+        serverPolicy = frozenPolicy;
+        IntegrationPolicy scale = frozenPolicy.policyFor(AncientBeastsSource.SCALE);
+        if (scale != null && IntegrationPolicy.carriesScaleCooldowns(AncientBeastsSource.SCALE, scale.mode(),
+                scale.presentation(), scale.equipmentVerified())) {
+            serverPolicy = frozenPolicy.withScaleCooldowns(AncientBeastsSource.cooldowns());
+        }
+    }
+
     @SubscribeEvent
     public void playerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.player instanceof EntityPlayerMP) {
-            channel.sendTo(policy, (EntityPlayerMP) event.player);
+            channel.sendTo(serverPolicy, (EntityPlayerMP) event.player);
         }
     }
 

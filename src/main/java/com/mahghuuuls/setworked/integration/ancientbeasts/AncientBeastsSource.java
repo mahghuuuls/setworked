@@ -19,10 +19,12 @@ import java.util.Map;
 
 public final class AncientBeastsSource {
     public static final String MOD_ID = "ancientbeasts";
+    public static final String HURT_MIRROR = "setworked:ancientbeasts_scale_hurt_tornadoes";
+    public static final String INTERACTION_MIRROR = "setworked:ancientbeasts_scale_interact_tornadoes";
     public static final IntegrationSet SCALE = new IntegrationSet(MOD_ID, "setworked:ancientbeasts_scale",
             ImmutableMap.of(
-                    "setworked:ancientbeasts_scale_hurt_tornadoes", "setworked.ancientbeasts_scale.hurt_tornadoes",
-                    "setworked:ancientbeasts_scale_interact_tornadoes", "setworked.ancientbeasts_scale.interact_tornadoes"),
+                    HURT_MIRROR, "setworked.ancientbeasts_scale.hurt_tornadoes",
+                    INTERACTION_MIRROR, "setworked.ancientbeasts_scale.interact_tornadoes"),
             "scale_hood", "scale_armor", null, null, null, true);
 
     private static final String SCALE_ARMOR = "com.unoriginal.beastslayer.items.ScaleArmor";
@@ -47,9 +49,7 @@ public final class AncientBeastsSource {
             return SourceReadiness.unavailable(false, "the installed Ancient Beasts artifact could not be read");
         }
         try {
-            Class<?> settings = Class.forName("com.unoriginal.beastslayer.config.BeastSlayerConfig", false,
-                    AncientBeastsSource.class.getClassLoader());
-            if (!settings.getField("isDesertRobesEnabled").getBoolean(null)) {
+            if (!settings().getField("isDesertRobesEnabled").getBoolean(null)) {
                 return SourceReadiness.unavailable(false, "enable Desert Robes Enabled in ancientbeasts.cfg to register Scale armor");
             }
         } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
@@ -63,5 +63,21 @@ public final class AncientBeastsSource {
             }
         }
         return SourceReadiness.READY;
+    }
+
+    /** Read only after the logical server verifies readiness for this source. */
+    public static ScaleCooldowns cooldowns() {
+        try {
+            Class<?> settings = settings();
+            return ScaleCooldowns.verified(settings.getField("armorCooldownHurt").getInt(null),
+                    settings.getField("armorCooldownClick").getInt(null));
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+            return null;
+        }
+    }
+
+    private static Class<?> settings() throws ClassNotFoundException {
+        return Class.forName("com.unoriginal.beastslayer.config.BeastSlayerConfig", false,
+                AncientBeastsSource.class.getClassLoader());
     }
 }

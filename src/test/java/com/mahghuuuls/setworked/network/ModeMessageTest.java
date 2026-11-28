@@ -5,6 +5,8 @@ import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.SourcePresentation;
 import com.mahghuuuls.setworked.integration.aether.AetherSource;
+import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
+import com.mahghuuuls.setworked.integration.ancientbeasts.ScaleCooldowns;
 import com.mahghuuuls.setworked.integration.dungeonadditions.DungeonAdditionsSource;
 import com.mahghuuuls.setworked.integration.mocreatures.ScorpionSet;
 import com.mahghuuuls.setworked.integration.wizardry.WizardrySource;
@@ -155,6 +157,44 @@ class ModeMessageTest {
     }
 
     @Test
+    void synchronizesSeparateScaleCooldownsOnlyInIntegratedMode() {
+        IntegrationSet scale = AncientBeastsSource.SCALE;
+        for (IntegrationMode mode : IntegrationMode.values()) {
+            for (ScaleCooldowns cooldowns : new ScaleCooldowns[] {ScaleCooldowns.verified(0, 405), null}) {
+                IntegrationPolicy policy = new IntegrationPolicy(mode, SourcePresentation.STOCK,
+                        mode != IntegrationMode.DISABLED, 1, 0, cooldowns);
+                ByteBuf buffer = Unpooled.buffer();
+                try {
+                    new ModeMessage(Collections.singletonMap(scale.setId(), policy)).toBytes(buffer);
+                    ModeMessage received = new ModeMessage();
+                    received.fromBytes(buffer);
+                    IntegrationPolicy decoded = received.policyFor(scale);
+                    assertEquals(mode, decoded.mode());
+                    assertTrue(decoded.authoredMirror(scale, AncientBeastsSource.HURT_MIRROR));
+                    if (mode == IntegrationMode.INTEGRATED && cooldowns != null) {
+                        assertEquals(0, decoded.scaleCooldowns().hurtTicks());
+                        assertEquals(405, decoded.scaleCooldowns().interactionTicks());
+                    } else {
+                        assertNull(decoded.scaleCooldowns());
+                    }
+                } finally {
+                    buffer.release();
+                }
+            }
+        }
+    }
+
+    @Test
+    void rejectsTruncatedOrUnrecognizedScaleCooldownRecords() {
+        String scale = AncientBeastsSource.SCALE.setId();
+        reject(packet(scale, IntegrationMode.INTEGRATED.ordinal(), 3));
+        reject(packet(scale, IntegrationMode.INTEGRATED.ordinal(), 3).writeInt(200));
+        reject(packet(scale, IntegrationMode.INTEGRATED.ordinal(), 3).writeInt(-1).writeInt(400));
+        reject(packet(scale, IntegrationMode.INTEGRATED.ordinal(), 3).writeInt(-2).writeInt(-2));
+        reject(packet(scale, IntegrationMode.INTEGRATED.ordinal(), 3).writeInt(200).writeInt(400).setByte(0, 10));
+    }
+
+    @Test
     void unknownOrInconsistentPacketsCannotAuthorizeRemoval() {
         reject(Unpooled.wrappedBuffer(new byte[] {1, 1}));
         reject(Unpooled.wrappedBuffer(new byte[] {2, 0}));
@@ -212,6 +252,7 @@ class ModeMessageTest {
             assertNull(received.policyFor(WizardrySource.SAGE_NEUTRAL));
             assertNull(received.policyFor(WizardrySource.WARLOCK_NEUTRAL));
             assertNull(received.policyFor(DungeonAdditionsSource.FLAME));
+            assertNull(received.policyFor(AncientBeastsSource.SCALE));
             assertEquals(0, buffer.readableBytes());
         } finally {
             buffer.release();

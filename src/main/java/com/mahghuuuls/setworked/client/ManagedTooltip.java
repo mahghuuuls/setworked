@@ -3,11 +3,15 @@ package com.mahghuuuls.setworked.client;
 import com.mahghuuuls.setworked.integration.IntegrationMode;
 import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
+import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
+import com.mahghuuuls.setworked.integration.ancientbeasts.ScaleCooldowns;
 import com.mahghuuuls.setworks.client.TooltipRenderer;
 import com.mahghuuuls.setworks.network.DisplaySnapshot;
 import com.mahghuuuls.setworks.network.DisplayState;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.util.text.TextFormatting;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -110,8 +114,29 @@ final class ManagedTooltip {
         List<DisplaySnapshot.BonusDisplay> visible = new ArrayList<>(snapshot.bonuses());
         visible.removeIf(bonus -> set.mirrors().containsKey(bonus.id()) && !policy.authoredMirror(set, bonus.id())
                 && (!showMirrors || !hasVisibleDescription(bonus)));
+        if (showMirrors && set == AncientBeastsSource.SCALE && policy.scaleCooldowns() != null) {
+            visible.replaceAll(bonus -> withScaleCooldown(bonus, policy));
+        }
         DisplaySnapshot display = new DisplaySnapshot(snapshot.sets(), visible);
         return hasDisplayedBonus(display, set) ? render(display, set) : Collections.emptyList();
+    }
+
+    private static DisplaySnapshot.BonusDisplay withScaleCooldown(DisplaySnapshot.BonusDisplay bonus,
+                                                                  IntegrationPolicy policy) {
+        IntegrationSet scale = AncientBeastsSource.SCALE;
+        String defaultKey = scale.mirrors().get(bonus.id());
+        if (defaultKey == null || !defaultKey.equals(bonus.description()) || policy.authoredMirror(scale, bonus.id())) {
+            return bonus;
+        }
+        String cooldownKey = defaultKey + ".seconds";
+        if (!I18n.hasKey(cooldownKey)) {
+            return bonus;
+        }
+        ScaleCooldowns cooldowns = policy.scaleCooldowns();
+        int ticks = AncientBeastsSource.HURT_MIRROR.equals(bonus.id()) ? cooldowns.hurtTicks() : cooldowns.interactionTicks();
+        String seconds = BigDecimal.valueOf(ticks * 5L, 2).stripTrailingZeros().toPlainString();
+        return new DisplaySnapshot.BonusDisplay(bonus.id(), I18n.format(cooldownKey, seconds),
+                bonus.multiSet(), bonus.thresholds());
     }
 
     private boolean hasCompetingChestLine(Set<String> existing, List<String> rendered, IntegrationSet set) {

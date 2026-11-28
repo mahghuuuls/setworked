@@ -6,6 +6,8 @@ import com.mahghuuuls.setworked.integration.IntegrationPolicy;
 import com.mahghuuuls.setworked.integration.IntegrationCatalog;
 import com.mahghuuuls.setworked.integration.IntegrationSet;
 import com.mahghuuuls.setworked.integration.SourcePresentation;
+import com.mahghuuuls.setworked.integration.ancientbeasts.AncientBeastsSource;
+import com.mahghuuuls.setworked.integration.ancientbeasts.ScaleCooldowns;
 import io.netty.buffer.ByteBuf;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
@@ -17,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class ModeMessage implements IMessage {
-    static final int PROTOCOL = 10;
+    static final int PROTOCOL = 11;
     private static final int STOCK_SOURCE = 1;
     private static final int EQUIPMENT_VERIFIED = 2;
     private static final int AUTHORED_REPLACEMENT = 4;
@@ -47,6 +49,18 @@ public final class ModeMessage implements IMessage {
 
     public IntegrationPolicy policyFor(IntegrationSet set) {
         return policies.get(set.setId());
+    }
+
+    public ModeMessage withScaleCooldowns(ScaleCooldowns cooldowns) {
+        if (cooldowns == null) {
+            return this;
+        }
+        IntegrationPolicy scale = policyFor(AncientBeastsSource.SCALE);
+        ModeMessage projected = new ModeMessage(policies);
+        projected.policies.put(AncientBeastsSource.SCALE.setId(),
+                new IntegrationPolicy(scale.mode(), scale.presentation(), scale.equipmentVerified(),
+                        scale.authoredMirrors(), scale.warlockPotency(), cooldowns));
+        return projected;
     }
 
     @Override
@@ -87,8 +101,18 @@ public final class ModeMessage implements IMessage {
                 }
                 int authored = ((flags & AUTHORED_REPLACEMENT) != 0 ? 1 : 0)
                         | ((flags & SECOND_AUTHORED_MIRROR) != 0 ? 2 : 0);
-                decoded.put(id, new IntegrationPolicy(IntegrationMode.values()[modeIndex], presentation,
-                        (flags & EQUIPMENT_VERIFIED) != 0, authored, potency));
+                IntegrationMode mode = IntegrationMode.values()[modeIndex];
+                boolean equipmentVerified = (flags & EQUIPMENT_VERIFIED) != 0;
+                ScaleCooldowns cooldowns = null;
+                if (IntegrationPolicy.carriesScaleCooldowns(set, mode, presentation, equipmentVerified)) {
+                    int hurtTicks = buffer.readInt();
+                    int interactionTicks = buffer.readInt();
+                    cooldowns = ScaleCooldowns.verified(hurtTicks, interactionTicks);
+                    if (cooldowns == null && (hurtTicks != -1 || interactionTicks != -1)) {
+                        return;
+                    }
+                }
+                decoded.put(id, new IntegrationPolicy(mode, presentation, equipmentVerified, authored, potency, cooldowns));
             }
             if (!buffer.isReadable()) {
                 policies = decoded;
@@ -116,6 +140,12 @@ public final class ModeMessage implements IMessage {
                     | ((policy.authoredMirrors() & 2) != 0 ? SECOND_AUTHORED_MIRROR : 0));
             if (policy.presentation() == SourcePresentation.ANCIENT_WARLOCK) {
                 buffer.writeFloat(policy.warlockPotency());
+            }
+            if (IntegrationPolicy.carriesScaleCooldowns(IntegrationCatalog.forSet(entry.getKey()), policy.mode(),
+                    policy.presentation(), policy.equipmentVerified())) {
+                ScaleCooldowns cooldowns = policy.scaleCooldowns();
+                buffer.writeInt(cooldowns == null ? -1 : cooldowns.hurtTicks());
+                buffer.writeInt(cooldowns == null ? -1 : cooldowns.interactionTicks());
             }
         }
     }
